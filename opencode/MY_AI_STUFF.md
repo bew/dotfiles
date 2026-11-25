@@ -387,6 +387,7 @@ Injection recency is set to 3 messages in [`snippets/config.jsonc`](./snippets/c
 - [`#updated`](./snippets/updated.md) — Warns that the environment was updated (prepend).
 - [`#handled-forget-now`](./snippets/handled-forget-now.md) — Declares an item handled elsewhere, so drop it.
 - [`#fixed`](./snippets/fixed.md) — Declares the issue fixed: stop investigating, clean up the debug probes.
+- [`#bad-comment-linebreaks`](./snippets/bad-comment-linebreaks.md) — Corrects code-comment prose that ignored wrapped semantic line breaks.
 - [`#hello`](./snippets/hello.md) — Smoke test: greets me.
 
 ## Repo-specific artefacts
