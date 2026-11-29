@@ -18,6 +18,7 @@ The directory comes from the session's location, or from the app-wide default on
 Both spawns are abandoned after a timeout, so a hung binary cannot stall the footer.
 
 The widget watches diralias's state directory for its change marker and re-resolves after a short debounce.
+Each directory is resolved once per change-tick, held in a per-directory cache owned by the factory; a new tick drops the whole cache, so a stale label never outlives an alias change and revisiting a directory within the same tick spawns nothing.
 That watch belongs to the factory, not to the rendered component, so it survives a slot re-render; its disposer closes the watcher and clears the pending timer.
 Resolve the state directory from `XDG_STATE_HOME`, the way diralias does, never from a fixed path.
 The alias and path parsing sits in `alias-label.ts`, free of host and OpenTUI types so it stays unit-testable.
@@ -25,6 +26,7 @@ The alias and path parsing sits in `alias-label.ts`, free of host and OpenTUI ty
 ## Failure behaviour
 - A missing or failing diralias binary, and a directory with no matching alias, both fall back to the host's abbreviated path.
 - A failed `git rev-parse`, including a directory outside any repository, yields a plain directory label.
+- A transient spawn failure stays cached for the rest of the tick, so the label keeps the fallback until the next tick.
 
 ## Trade-offs
 - The host's worktree-move progress text and its `(new worktree)` marker are host-internal, so they are lost while this widget owns the slot.

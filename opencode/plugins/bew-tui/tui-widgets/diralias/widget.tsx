@@ -9,8 +9,8 @@
 // both in a session and on the home screen, so one claim covers both footers;
 // the TUI entry composes this widget with the running indicator and the branch
 // label in that region.
-// Aliases come from `diralias get`, re-run whenever the directory or diralias's
-// alias set changes; the repository root comes from `git rev-parse`.
+// Aliases come from `diralias get` and the repository root from `git rev-parse`.
+// Each directory is resolved once per alias change-tick, and a new tick drops every cached label.
 
 import { usePlugin } from "@opencode/plugin/tui";
 import type { Context } from "@opencode/plugin/tui/context";
@@ -56,6 +56,12 @@ type PathDisplay = {
   readonly suffix: string;
 };
 
+// Resolve a directory to the parts the label draws, from the current tick's cache when it already holds that directory.
+type ResolveDisplay = (
+  context: Context,
+  directory: string,
+) => Promise<PathDisplay>;
+
 // The diralias widget, ready to plug into the footer row.
 export type DiraliasFooter = {
   // Render the directory label; `sessionID` is absent on the home composer,
@@ -72,13 +78,32 @@ export type DiraliasFooter = {
 export function createDiraliasFooter(): DiraliasFooter {
   // Bumped whenever diralias changes its alias set, so the footer re-resolves.
   const [aliasTick, setAliasTick] = createSignal(0);
-  const stopWatching = watchAliasChanges(() =>
-    setAliasTick((value) => value + 1),
-  );
+
+  // Labels resolved for the current tick, keyed by directory.
+  // Promise-valued so a second request for the same directory joins the call already in flight instead of spawning again; a new tick drops every entry.
+  const cache = new Map<string, Promise<PathDisplay>>();
+  const resolveDisplay: ResolveDisplay = (context, directory) => {
+    const cached = cache.get(directory);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const pending = resolvePathDisplay(context, directory);
+    cache.set(directory, pending);
+    return pending;
+  };
+
+  const stopWatching = watchAliasChanges(() => {
+    cache.clear();
+    setAliasTick((value) => value + 1);
+  });
 
   return {
     render: (sessionID) => (
-      <DiraliasFooterStatus sessionID={sessionID} aliasTick={aliasTick()} />
+      <DiraliasFooterStatus
+        sessionID={sessionID}
+        aliasTick={aliasTick()}
+        resolveDisplay={resolveDisplay}
+      />
     ),
     dispose: stopWatching,
   };
@@ -189,6 +214,7 @@ async function resolvePathDisplay(
 function DiraliasFooterStatus(props: {
   readonly sessionID?: string;
   readonly aliasTick: number;
+  readonly resolveDisplay: ResolveDisplay;
 }) {
   const context = usePlugin();
   const [display, setDisplay] = createSignal<PathDisplay | undefined>(undefined);
@@ -216,8 +242,8 @@ function DiraliasFooterStatus(props: {
   const suffix = (current: PathDisplay) =>
     current.inRepo && current.suffix !== "" ? `/${current.suffix}` : "";
 
-  // Re-resolve the label whenever the directory changes or diralias bumps its
-  // change-tick, so a rename of this directory's alias is picked up too.
+  // Re-resolve the label whenever the directory changes or diralias bumps its change-tick, so a rename of this directory's alias is picked up too.
+  // The factory serves a directory already resolved during this tick from its cache.
   createEffect(
     on(
       () => [directory(), props.aliasTick] as const,
@@ -227,7 +253,7 @@ function DiraliasFooterStatus(props: {
           return;
         }
         let active = true;
-        void resolvePathDisplay(context, dir).then((resolved) => {
+        void props.resolveDisplay(context, dir).then((resolved) => {
           if (active) {
             setDisplay(resolved);
           }
