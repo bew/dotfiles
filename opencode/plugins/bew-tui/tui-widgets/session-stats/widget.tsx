@@ -14,8 +14,10 @@ import type { TextRenderable } from "@opentui/core";
 import { watch } from "node:fs";
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { Tooltip, requestTooltipFrame } from "../../tui-toolkit/tooltip/component";
+import { Tooltip } from "../../tui-toolkit/tooltip/component";
 import type { TooltipBody } from "../../tui-toolkit/tooltip/component";
+import { createPopupState, pinPerSession } from "../../tui-toolkit/tooltip/state";
+import type { PopupState } from "../../tui-toolkit/tooltip/state";
 import type { AnchorBox } from "../../tui-toolkit/tooltip/anchor";
 import { countInsights } from "./counts";
 import type { CountableMessage, StatsGroup } from "./counts";
@@ -68,12 +70,9 @@ const INCOMPLETE_PAGING_WARNING =
 // Which count group the click landed on.
 type StatsGroupKind = "session" | "context";
 
-// An open count group: which popup it is, and the session
-// whose counts it explains.
-// The target is remembered while another route is viewed, so the tooltip comes
-// back with its session; the element it points at is resolved when the tooltip
-// measures itself, since the composer is remounted per session.
-type OpenStatsGroup = {
+// A count group's tooltip: which group it explains, and the session whose counts
+// it shows.
+type StatsGroupTarget = {
   readonly kind: StatsGroupKind;
   readonly sessionID: string;
 };
@@ -110,94 +109,84 @@ export function createSessionStats(context: Context): SessionStatsLine {
   const [revision, setRevision] = createSignal(0);
   const stopWatching = watchDcpState(() => setRevision((value) => value + 1));
 
-  // Which count group each session has open, so switching sessions keeps
-  // the popup each one had.
-  // A session with no entry has its popup closed.
-  const [openBySession, setOpenBySession] = createSignal<
-    ReadonlyMap<string, StatsGroupKind>
-  >(new Map());
-
-  // The target a session has open, or nothing when it has none.
-  function openGroupOf(sessionID: string): OpenStatsGroup | undefined {
-    const kind = openBySession().get(sessionID);
-    return kind === undefined ? undefined : { kind, sessionID };
-  }
-
   // The element currently drawn for each count group.
-  // The composer is replaced whenever the session changes, so keeping the
-  // element inside the target would leave a destroyed one behind; the tooltip
-  // asks for it here at measure time instead, and gets whichever
-  // element is drawn now.
-  const triggerElements = new Map<
-    StatsGroupKind,
-    { readonly sessionID: string; readonly element: TextRenderable }
-  >();
+  // The composer is replaced whenever the session changes, so the element is
+  // recorded per group rather than kept in a popup: the popup asks for it when it
+  // measures itself, and gets whichever element is drawn now.
+  const triggerElements = new Map<StatsGroupKind, TextRenderable>();
 
   // Record the element a count group draws into, replacing any element recorded
   // for that group before.
   function registerTrigger(
     kind: StatsGroupKind,
-    sessionID: string,
     element: TextRenderable,
   ): void {
-    triggerElements.set(kind, { sessionID, element });
+    triggerElements.set(kind, element);
   }
 
-  // Live box of a target's trigger, or nothing while no element is drawn for it
-  // or the recorded one belongs to another session or is already destroyed.
-  function anchorBoxOf(target: OpenStatsGroup): AnchorBox | undefined {
-    const trigger = triggerElements.get(target.kind);
-    if (
-      trigger === undefined ||
-      trigger.sessionID !== target.sessionID ||
-      trigger.element.isDestroyed
-    ) {
+  // Live box of a count group's element, or nothing while none is drawn for it or
+  // the recorded one is already destroyed.
+  // A pin keyed on another session finds no element once the composer is
+  // replaced, so its panel stays hidden until that session is on screen again.
+  function anchorBoxOf(kind: StatsGroupKind): AnchorBox | undefined {
+    const element = triggerElements.get(kind);
+    if (element === undefined || element.isDestroyed) {
       return undefined;
     }
-    return trigger.element;
+    return element;
   }
 
-  // Clicking a group opens its session's tooltip, clicking it again closes it,
-  // and clicking the other group of that session replaces it.
-  // Other sessions keep whatever they had open.
-  function toggleGroup(target: OpenStatsGroup): void {
-    setOpenBySession((current) => {
-      const next = new Map(current);
-      if (next.get(target.sessionID) === target.kind) {
-        next.delete(target.sessionID);
-      } else {
-        next.set(target.sessionID, target.kind);
-      }
-      return next;
-    });
-    // The popup appears or goes on this click, and nothing else redraws with it.
-    requestTooltipFrame(context);
+  // One popup per count group, each pinned per session.
+  // The group is not part of the pin: the popup a group opens is what tells the
+  // two apart, so a closed group simply has no pin.
+  const sessionPopup = createPopupState({
+    pluginCtx: context,
+    anchor: () => anchorBoxOf("session"),
+    pins: [pinPerSession],
+  });
+  const contextPopup = createPopupState({
+    pluginCtx: context,
+    anchor: () => anchorBoxOf("context"),
+    pins: [pinPerSession],
+  });
+
+  // The popup a count group opens.
+  function popupOf(kind: StatsGroupKind): PopupState {
+    return kind === "session" ? sessionPopup : contextPopup;
   }
 
-  // Close the popup of the given session, leaving the others as they were.
-  function closeGroup(sessionID: string): void {
-    setOpenBySession((current) => {
-      if (!current.has(sessionID)) {
-        return current;
-      }
-      const next = new Map(current);
-      next.delete(sessionID);
-      return next;
-    });
-    // Same as the click path: hiding the popup needs a frame of its own.
-    requestTooltipFrame(context);
-  }
-
-  // The target belonging to the session on screen, or nothing when that session
-  // has no popup open or the route is not a session.
-  // Reading the route in a component makes leaving a session hide its popup
-  // while keeping it, so returning to that session brings it back.
-  function openGroupOnScreen(): OpenStatsGroup | undefined {
-    const route = context.ui.router.current();
-    if (route.type !== "session") {
-      return undefined;
+  // Clicking a group of the session on screen opens its popup, clicking it again
+  // closes it, and opening the other group replaces it.
+  // A line drawn for another session changes nothing, since no pin can name a
+  // session the route does not show.
+  function toggleGroup(kind: StatsGroupKind, sessionID: string): void {
+    if (sessionOnScreen(context) !== sessionID) {
+      return;
     }
-    return openGroupOf(route.sessionID);
+    const popup = popupOf(kind);
+    if (popup.pinned()) {
+      popup.close();
+      return;
+    }
+    popupOf(otherKind(kind)).close();
+    popup.open();
+  }
+
+  // The count group the session on screen has open, or nothing while it has none.
+  // Only one group is ever open, since opening one closes the other.
+  function openKindOnScreen(): StatsGroupKind | undefined {
+    if (sessionPopup.pinned()) {
+      return "session";
+    }
+    return contextPopup.pinned() ? "context" : undefined;
+  }
+
+  // The count group open for the given session, which is nothing while another
+  // session is on screen.
+  function openKindOf(sessionID: string): StatsGroupKind | undefined {
+    return sessionOnScreen(context) === sessionID
+      ? openKindOnScreen()
+      : undefined;
   }
 
   // The tooltip lives in the app slot, whose box is the whole main area, so an
@@ -205,12 +194,18 @@ export function createSessionStats(context: Context): SessionStatsLine {
   const disposeTooltip = context.ui.slot({
     append: "app",
     render: () => (
-      <StatsTooltip
-        target={openGroupOnScreen}
-        revision={revision}
-        anchorBox={anchorBoxOf}
-        onClose={closeGroup}
-      />
+      <>
+        <StatsTooltip
+          state={sessionPopup}
+          kind="session"
+          revision={revision}
+        />
+        <StatsTooltip
+          state={contextPopup}
+          kind="context"
+          revision={revision}
+        />
+      </>
     ),
   });
 
@@ -219,7 +214,7 @@ export function createSessionStats(context: Context): SessionStatsLine {
       <SessionStats
         sessionID={sessionID}
         revision={revision()}
-        openKind={() => openGroupOf(sessionID)?.kind}
+        openKind={() => openKindOf(sessionID)}
         onToggle={toggleGroup}
         onRegister={registerTrigger}
       />
@@ -229,6 +224,17 @@ export function createSessionStats(context: Context): SessionStatsLine {
       disposeTooltip();
     },
   };
+}
+
+// Session the route shows, or nothing while another route is open.
+function sessionOnScreen(pluginCtx: Context): string | undefined {
+  const route = pluginCtx.ui.router.current();
+  return route.type === "session" ? route.sessionID : undefined;
+}
+
+// The count group facing the given one on the line.
+function otherKind(kind: StatsGroupKind): StatsGroupKind {
+  return kind === "session" ? "context" : "session";
 }
 
 // Watch DCP's state directory for compressions, reporting to `onChange` once a
@@ -389,12 +395,8 @@ function SessionStats(props: {
   readonly sessionID: string;
   readonly revision: number;
   readonly openKind: Accessor<StatsGroupKind | undefined>;
-  readonly onToggle: (target: OpenStatsGroup) => void;
-  readonly onRegister: (
-    kind: StatsGroupKind,
-    sessionID: string,
-    element: TextRenderable,
-  ) => void;
+  readonly onToggle: (kind: StatsGroupKind, sessionID: string) => void;
+  readonly onRegister: (kind: StatsGroupKind, element: TextRenderable) => void;
 }) {
   const context = usePlugin();
   const [dcp, setDcp] = createSignal<DcpSummary>(
@@ -530,12 +532,8 @@ function CountGroup(props: {
   readonly sessionID: string;
   readonly group: StatsGroup;
   readonly fg: string;
-  readonly onToggle: (target: OpenStatsGroup) => void;
-  readonly onRegister: (
-    kind: StatsGroupKind,
-    sessionID: string,
-    element: TextRenderable,
-  ) => void;
+  readonly onToggle: (kind: StatsGroupKind, sessionID: string) => void;
+  readonly onRegister: (kind: StatsGroupKind, element: TextRenderable) => void;
 }) {
   return (
     <StatsTarget
@@ -561,18 +559,14 @@ function StatsTarget(props: {
   readonly kind: StatsGroupKind;
   readonly sessionID: string;
   readonly fg: string;
-  readonly onToggle: (target: OpenStatsGroup) => void;
-  readonly onRegister: (
-    kind: StatsGroupKind,
-    sessionID: string,
-    element: TextRenderable,
-  ) => void;
+  readonly onToggle: (kind: StatsGroupKind, sessionID: string) => void;
+  readonly onRegister: (kind: StatsGroupKind, element: TextRenderable) => void;
   readonly children: JSX.Element;
 }) {
   // Record the piece's element, so the tooltip can place itself against
   // whichever element is drawn for this group while it is on screen.
   const register = (node: TextRenderable): void => {
-    props.onRegister(props.kind, props.sessionID, node);
+    props.onRegister(props.kind, node);
   };
 
   return (
@@ -590,10 +584,7 @@ function StatsTarget(props: {
             if (event.button !== 0) {
               return;
             }
-            props.onToggle({
-              kind: props.kind,
-              sessionID: props.sessionID,
-            });
+            props.onToggle(props.kind, props.sessionID);
           }}
         >
           {props.children}
@@ -603,21 +594,18 @@ function StatsTarget(props: {
   );
 }
 
-// The tooltip for the open count group.
+// The tooltip for one count group.
 //
 // Reads the session's counters, totals, and DCP compression summary, so the
 // tooltip follows both the session and the compression state while it is open.
 function StatsTooltip(props: {
-  // The target belonging to the session on screen, or nothing while that
-  // session has no popup open.
-  // The caller keeps per-session state, so the panel hides rather than
-  // unmounting when the answer is nothing.
-  readonly target: Accessor<OpenStatsGroup | undefined>;
+  // State of the popup this group opens.
+  // The caller keeps it for the process, so the panel hides rather than
+  // unmounting while no session has this group open.
+  readonly state: PopupState;
+  // Count group this popup explains.
+  readonly kind: StatsGroupKind;
   readonly revision: Accessor<number>;
-  // Live box of the target's trigger, or nothing while it is not drawn.
-  readonly anchorBox: (target: OpenStatsGroup) => AnchorBox | undefined;
-  // Closes the popup of the session that owns the shown target.
-  readonly onClose: (sessionID: string) => void;
 }) {
   const context = usePlugin();
 
@@ -625,13 +613,17 @@ function StatsTooltip(props: {
   // Reading the revision here subscribes the body to DCP's state-file watcher.
   const buildBody = (contentWidthLimit: number): TooltipBody | undefined => {
     void props.revision();
-    const target = props.target();
-    // Nothing to describe while no group is open; the panel is hidden then, and
+    const sessionID = sessionOnScreen(context);
+    // Nothing to describe off a session route; the panel is hidden then, and
     // showing a placeholder is left to it.
-    if (target === undefined) {
+    if (sessionID === undefined) {
       return undefined;
     }
-    const view = buildTooltipView(context, target, contentWidthLimit);
+    const view = buildTooltipView(
+      context,
+      { kind: props.kind, sessionID },
+      contentWidthLimit,
+    );
     return {
       width: view.width,
       title: view.title,
@@ -651,28 +643,14 @@ function StatsTooltip(props: {
     };
   };
 
-  // Box of the trigger drawn for the target, once the panel asks where to sit.
-  const shownAnchorBox = (): AnchorBox | undefined => {
-    const target = props.target();
-    return target === undefined ? undefined : props.anchorBox(target);
-  };
-
-  // Closes the popup of whichever session the panel is showing.
-  const close = (): void => {
-    const target = props.target();
-    if (target !== undefined) {
-      props.onClose(target.sessionID);
-    }
-  };
-
   return (
     <Tooltip
-      when={props.target() !== undefined}
-      anchorRef={shownAnchorBox}
+      when={props.state.when()}
+      anchorRef={props.state.anchor}
       side="onTop"
       preferredBodyWidth={TOOLTIP_MAX_WIDTH}
       body={buildBody}
-      onClose={close}
+      onClose={props.state.pinned() ? props.state.close : undefined}
     />
   );
 }
@@ -693,7 +671,7 @@ type TooltipView = {
 // beats a tooltip that would blank out.
 function buildTooltipView(
   context: Context,
-  target: OpenStatsGroup,
+  target: StatsGroupTarget,
   widthLimit: number,
 ): TooltipView {
   try {
@@ -730,7 +708,7 @@ function buildTooltipView(
 // window usage, and DCP's compression state.
 function buildTooltipGroup(
   context: Context,
-  target: OpenStatsGroup,
+  target: StatsGroupTarget,
   widthLimit: number,
 ): InsightGroup {
   const sessionID = target.sessionID;

@@ -3,7 +3,8 @@
 ## Purpose
 The reusable overlay panel that places a themed tooltip beside an anchor.
 It knows nothing about its content: a widget hands it a builder that packs rows for the cells the panel can offer.
-Only the session-stats widget uses it today.
+It also ships the state a hover or click driven panel needs, so callers spread handlers instead of reimplementing them.
+Only the session-stats widget and the git-branch label use it today.
 
 ## Responsibilities
 - The panel component: caps, an optional title band with an optional close control, and a scrolling body.
@@ -11,8 +12,22 @@ Only the session-stats widget uses it today.
 - Anchoring: reading the anchored element's box through a ref the caller owns, so the panel stays beside it.
 - The body contract: handing the caller the cells its rows get, and drawing what comes back.
 - Visibility: hiding on request without discarding the caller's state.
+- State: visibility, pinning, and the pointer events a hover-driven panel needs, built once per widget.
 
 ## Architecture
+`createPopupState` owns whether a panel shows and what pins it open, and `createTooltipState` adds the hover that opens it plus the handlers the caller spreads on its own renderable.
+Each layer widens the one before: an overlay is visibility alone, a popup can be pinned, a tooltip opens on hover, so a click-driven panel reuses the pinning half without faking a hover.
+A widget builds its state once, in the plugin factory: the host recreates a slot subtree on its own schedule, and state created inside it dies with that subtree.
+The panel never sees the anchor element, only its box, so the caller spreads the state's mouse handlers onto the renderable itself and passes its `when` to the panel, plus its `close` only while `pinned` says a pin holds the panel open.
+A transient panel therefore draws no close glyph, since the hover that opened it is what closes it, while a pinned one keeps the glyph that clears the pin.
+
+A pin is an identity, not a flag: the caller gives rules that build a record of fields, merged in order with later fields winning, and the panel is pinned while that record matches one it pinned before.
+`pinPerSession` contributes the session the route shows, so leaving a session hides its panel and keeps the pin, and returning brings the panel back; off a session route, where there is nothing to key a pin on, the panel stays transient.
+A rule that yields nothing makes the panel unpinnable, and a panel given no rules at all states that it is only ever opened by its caller.
+A widget with two panels passes one state per panel, so which panel is open is which one is pinned, and closing it needs no separate bookkeeping.
+
+A dismissal drops the hover that opened the panel too, and the next entry counts as a fresh hover only once the pointer has really left, so a panel closed by a click does not reappear under the pointer that closed it.
+
 Placement draws the panel on the side of its anchor the caller asks for, and on the side the anchor leaves the room for when the caller states none: `onTop` when the anchor sits in the lower half of the area, `onBottom` otherwise.
 The side values name the edge of the anchor the panel is placed at, so placing a panel at the anchor's left or right edge later needs no renaming.
 It is centred on the anchor, held inside a left and a right margin, and kept inside the area the overlay may occupy.
@@ -59,3 +74,4 @@ The placement maths itself stays renderer-free, so it can be tested without a te
 - The vertical room is measured against the host's main area, while the horizontal margins are still kept inside the terminal width, which the area spans.
 - Widths count code units, so a row with wide glyphs or emoji is measured as if every cell were single-width.
 - The body is drawn by the panel, not handed to it, so its rows die with the panel that drew them and an open panel follows content changes without reusing dead nodes.
+- A pin is kept for the life of the process, so a session pinned and never revisited leaves its entry behind; it is one short key per pinned identity.
