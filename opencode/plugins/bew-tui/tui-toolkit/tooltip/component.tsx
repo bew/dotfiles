@@ -6,11 +6,11 @@
 // allows absolute positioning: the `app` slot's box is the whole main area.
 
 import { usePlugin } from "@opencode/plugin/tui";
+import type { Context } from "@opencode/plugin/tui/context";
 import { useRenderer, useTerminalDimensions } from "@opentui/solid";
-import type { BoxRenderable, MouseEvent } from "@opentui/core";
+import type { BoxRenderable, ColorInput, MouseEvent } from "@opentui/core";
 import {
   For,
-  children,
   createEffect,
   createMemo,
   createSignal,
@@ -81,8 +81,11 @@ export type TooltipBody = {
   readonly title?: string;
   // Rows the content occupies; the panel adds its own cap and title rows.
   readonly bodyRows: number;
-  // The content itself, drawn on the panel background.
-  readonly content: JSX.Element;
+  // Draws the content, on the panel background.
+  // A panel is rebuilt for each placement and takes its children with it, so
+  // the rows are drawn once per panel, inside it: content built ahead of the
+  // panel would be inserted as nodes a destroyed panel already took away.
+  readonly renderContent: () => JSX.Element;
 };
 
 // Everything the tooltip needs to render.
@@ -91,6 +94,7 @@ export type TooltipProps = {
   // A caller that keeps its state while the panel is off screen hides it here
   // rather than unmounting it.
   // Neither the anchor nor the body is read while hidden.
+  // Flipping this schedules no frame of its own: see `requestTooltipFrame`.
   readonly when?: boolean;
   // Ref for the element the tooltip points at.
   // Its box is read from the renderer's frames, so the panel follows that
@@ -117,7 +121,22 @@ export type TooltipProps = {
   // A tooltip without it cannot be dismissed from the panel itself and
   // shows no close control.
   readonly onClose?: () => void;
+  // Fill colour of the panel.
+  // Defaults to the neutral panel grey; callers pass one when the panel opens
+  // over a surface that grey would blend into.
+  readonly background?: ColorInput;
 };
+
+// Ask the host for the frame that draws or erases a panel.
+//
+// The panel's visibility is decided by its caller, and nothing else on screen
+// changes with it, so the host has no reason of its own to repaint: toggling a
+// panel from an app-slot handler schedules no frame, and the toggle would sit
+// undrawn until the next keystroke or pointer move.
+// Every caller that flips `when` therefore asks for that frame here.
+export function requestTooltipFrame(context: Context): void {
+  context.renderer.requestRender();
+}
 
 // The panel's box as decided for one placement: a rebuild draws the panel at
 // these coordinates and this size.
@@ -129,6 +148,12 @@ type PanelPlacement = {
   // Rows of that height the body shows at once; the rest stay reachable by
   // scrolling.
   readonly bodyRows: number;
+  // Whether this panel was placed while its caller had a close control to give:
+  // a pinned panel draws the glyph, a transient one does not.
+  // It belongs to the placement because the runtime applies a node's props when
+  // it creates that node, so a panel that gained its close control has to be
+  // rebuilt rather than edited.
+  readonly showsClose: boolean;
 };
 
 // The tooltip panel: half-block caps around a filled body, placed near the
@@ -242,12 +267,12 @@ export function Tooltip(props: TooltipProps) {
   const areaOf = (): ContainerExtent =>
     areaExtent ?? { top: 0, height: viewport().height };
 
-  // Fill colour of the tooltip body.
-  const panelColor = context.theme.hue.gray[600];
+  // Fill colour of the tooltip body: the caller's, for a panel that must stand
+  // apart from the surface it covers; the neutral panel grey otherwise.
+  const panelColor = (): ColorInput =>
+    props.background ?? context.theme.hue.gray[600];
 
-  // The body content, resolved once so it survives the panel rebuilds a move
-  // causes: the same nodes are re-inserted rather than created afresh.
-  const body = children(() => bodyView().content);
+  // The body carries no background: the panel's own colour fills behind it.
 
   // The caps carry no background: the half-block glyph is drawn in the panel
   // colour and the half it leaves free shows the terminal background.
@@ -268,6 +293,7 @@ export function Tooltip(props: TooltipProps) {
     const anchor = rectOf(box);
     const area = areaOf();
     const side = props.side ?? defaultSide(anchor, area);
+
 
     // The panel is cut to the rows its side leaves rather than moved: what does
     // not fit scrolls.
@@ -294,6 +320,10 @@ export function Tooltip(props: TooltipProps) {
       width,
       height,
       bodyRows: height - frameRows,
+      // Read while placing rather than while drawing: the panel is rebuilt when
+      // this flips, which is how a pin that appears under an open panel brings
+      // its close glyph.
+      showsClose: props.onClose !== undefined,
     };
   };
 
@@ -318,7 +348,8 @@ export function Tooltip(props: TooltipProps) {
       previous?.left === at?.left &&
       previous?.width === at?.width &&
       previous?.height === at?.height &&
-      previous?.bodyRows === at?.bodyRows
+      previous?.bodyRows === at?.bodyRows &&
+      previous?.showsClose === at?.showsClose
     ) {
       return;
     }
@@ -446,90 +477,101 @@ export function Tooltip(props: TooltipProps) {
         width={0}
       />
       <Show keyed when={placement()}>
-        {(at) => (
-          <box
-            position="absolute"
-            top={at.top}
-            left={at.left}
-            width={at.width}
-            height={at.height}
-            zIndex={6000}
-            flexDirection="column"
-            onMouseDown={swallowClick}
-            onMouseUp={swallowClick}
-          >
-            <text
-              fg={panelColor}
-              selectable={false}
-              wrapMode="none"
+        {(at) => {
+          // Drawn inside the panel, so these rows belong to it: a panel is
+          // rebuilt for each placement and takes its children with it when it
+          // hides, so rows built ahead of the panel would be re-inserted as
+          // nodes that no longer exist, and would paint nothing.
+          const content = createMemo(() => bodyView().renderContent());
+          return (
+            <box
+              position="absolute"
+              top={at.top}
+              left={at.left}
+              width={at.width}
+              height={at.height}
+              zIndex={6000}
+              flexDirection="column"
+              onMouseDown={swallowClick}
+              onMouseUp={swallowClick}
             >
-              {TOP_CAP.repeat(at.width)}
-            </text>
-            <Show when={hasHeader()}>
-              <box
-                backgroundColor={panelColor}
-                flexDirection="row"
-                paddingX={BODY_PADDING_X}
-                flexShrink={0}
+              <text
+                fg={panelColor()}
+                selectable={false}
+                wrapMode="none"
               >
-                {/* Balances the close glyph so the title still centres. */}
-                <box width={1} flexShrink={0} />
-                <box flexDirection="row" justifyContent="center" flexGrow={1}>
-                  <Show when={bodyView().title}>
-                    {(title) => (
-                      <text
-                        fg={panelColor}
-                        bg={context.theme.text.base}
-                        selectable={false}
-                        wrapMode="none"
-                        truncate
-                      >
-                        {`${TITLE_PADDING}${title()}${TITLE_PADDING}`}
-                      </text>
-                    )}
+                {TOP_CAP.repeat(at.width)}
+              </text>
+              <Show when={at.showsClose || bodyView().title !== undefined}>
+                <box
+                  backgroundColor={panelColor()}
+                  flexDirection="row"
+                  paddingX={BODY_PADDING_X}
+                  flexShrink={0}
+                >
+                  {/* Balances the close glyph so the title still centres. */}
+                  <box width={1} flexShrink={0} />
+                  <box
+                    flexDirection="row"
+                    justifyContent="center"
+                    flexGrow={1}
+                  >
+                    <Show when={bodyView().title}>
+                      {(title) => (
+                        <text
+                          fg={panelColor()}
+                          bg={context.theme.text.base}
+                          selectable={false}
+                          wrapMode="none"
+                          truncate
+                        >
+                          {`${TITLE_PADDING}${title()}${TITLE_PADDING}`}
+                        </text>
+                      )}
+                    </Show>
+                  </box>
+                  <Show
+                    when={at.showsClose}
+                    fallback={<box width={1} flexShrink={0} />}
+                  >
+                    <text
+                      fg={context.theme.text.muted}
+                      selectable={false}
+                      wrapMode="none"
+                      onMouseUp={handleClose}
+                    >
+                      {CLOSE_GLYPH}
+                    </text>
                   </Show>
                 </box>
-                <Show
-                  when={props.onClose !== undefined}
-                  fallback={<box width={1} flexShrink={0} />}
-                >
-                  <text
-                    fg={context.theme.text.muted}
-                    selectable={false}
-                    wrapMode="none"
-                    onMouseUp={handleClose}
-                  >
-                    {CLOSE_GLYPH}
-                  </text>
-                </Show>
-              </box>
-            </Show>
-            <box
-              backgroundColor={panelColor}
-              flexDirection="column"
-              flexGrow={1}
-            >
-              <scrollbox
-                height={at.bodyRows}
-                width="100%"
-                scrollX={false}
-                scrollY
-                verticalScrollbarOptions={{ showArrows: false }}
+              </Show>
+              <box
+                backgroundColor={panelColor()}
+                flexDirection="column"
+                flexGrow={1}
               >
-                <box flexDirection="column" paddingX={BODY_PADDING_X}>
-                  {body()}
-                </box>
-              </scrollbox>
+                <scrollbox
+                  height={at.bodyRows}
+                  width="100%"
+                  scrollX={false}
+                  scrollY
+                  verticalScrollbarOptions={{ showArrows: false }}
+                >
+                  <box flexDirection="column" paddingX={BODY_PADDING_X}>
+                    {content()}
+                  </box>
+                </scrollbox>
+              </box>
+              <text
+                fg={panelColor()}
+                selectable={false}
+                wrapMode="none"
+              >
+                {BOTTOM_CAP.repeat(at.width)}
+              </text>
             </box>
-            <text
-              fg={panelColor}
-              selectable={false}
-              wrapMode="none"
-            >
-              {BOTTOM_CAP.repeat(at.width)}
-            </text>
-          </box>
-        )}
+          );
+        }}
       </Show>
     </>
   );
@@ -541,7 +583,7 @@ function placeholderBody(contentWidth: number): TooltipBody {
   return {
     width: placeholderWidth(contentWidth),
     bodyRows: PLACEHOLDER_ROWS.length,
-    content: <TooltipPlaceholder />,
+    renderContent: () => <TooltipPlaceholder />,
   };
 }
 

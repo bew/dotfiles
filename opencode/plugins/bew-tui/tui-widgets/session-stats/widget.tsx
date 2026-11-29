@@ -14,7 +14,7 @@ import type { TextRenderable } from "@opentui/core";
 import { watch } from "node:fs";
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { Tooltip } from "../../tui-toolkit/tooltip/component";
+import { Tooltip, requestTooltipFrame } from "../../tui-toolkit/tooltip/component";
 import type { TooltipBody } from "../../tui-toolkit/tooltip/component";
 import type { AnchorBox } from "../../tui-toolkit/tooltip/anchor";
 import { countInsights } from "./counts";
@@ -170,6 +170,8 @@ export function createSessionStats(context: Context): SessionStatsLine {
       }
       return next;
     });
+    // The popup appears or goes on this click, and nothing else redraws with it.
+    requestTooltipFrame(context);
   }
 
   // Close the popup of the given session, leaving the others as they were.
@@ -182,6 +184,8 @@ export function createSessionStats(context: Context): SessionStatsLine {
       next.delete(sessionID);
       return next;
     });
+    // Same as the click path: hiding the popup needs a frame of its own.
+    requestTooltipFrame(context);
   }
 
   // The target belonging to the session on screen, or nothing when that session
@@ -632,7 +636,7 @@ function StatsTooltip(props: {
       width: view.width,
       title: view.title,
       bodyRows: view.bodyRows,
-      content: (
+      renderContent: () => (
         <For each={view.sections}>
           {(section, index) => (
             <>
