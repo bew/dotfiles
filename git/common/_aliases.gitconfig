@@ -198,6 +198,12 @@
   pretty-log-oneline = log --graph --pretty=bew-oneline
   lo = pretty-log-oneline
 
+  # log all local branches + tags
+  pretty-log-all-local         = pretty-log --branches --tags
+  pretty-log-verbose-all-local = pretty-log-verbose --branches --tags
+  lal  = pretty-log-all-local
+  lval = pretty-log-verbose-all-local
+
   # NOTE: using the verbose version, because it's more complete,
   # and does not add a blank line at the end.
   # (note: pager is disabled in [pager] section below, after [alias] section)
