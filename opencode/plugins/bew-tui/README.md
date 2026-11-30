@@ -20,7 +20,9 @@ Each widget owns one topic and has a README of its own; `tui.tsx` composes them 
 
 The toolkit holds what more than one widget needs:
 
-- [`tooltip`](./tui-toolkit/tooltip/README.md) — the overlay panel that places a themed tooltip beside an anchor.
+- [`panel`](./tui-toolkit/panel/README.md) — the drawn panel: half-block caps, a title band with an optional close control, and a scrolling body.
+- [`overlay`](./tui-toolkit/overlay/README.md) — places what its caller builds beside an anchor, capped to the room around it, and holds the state a click or hover overlay needs.
+- [`popup`](./tui-toolkit/popup/README.md) — the common case: a titled panel placed beside an anchor, one component instead of an overlay wired to a panel.
 - [`spinners`](./tui-toolkit/spinners/README.md) — the shared sweep and loader views.
 
 ## Layout
@@ -31,8 +33,9 @@ No config entry is needed, and the plugin has no manifest of its own — the con
 package provides its dependencies.
 
 - `index.ts` — server entry (a no-op).
-- `tui.tsx` — TUI entry; composes the widgets and claims the host slots they
-  render into.
+- `tui.tsx` — TUI entry; composes the widgets and claims the slots it fills itself.
+  A widget that paints an overlay claims the `app` slot from its own factory,
+  since that slot holds the whole main area and outlives the row its panel was opened from.
 - `tui-widgets/` — the widgets, one topic each, each with a README beside its
   entrypoint.
   A widget that spans several files
@@ -41,9 +44,10 @@ package provides its dependencies.
   `tui-widgets/<name>.tsx`, with `<name>.README.md` beside it.
 - A widget folder holds only what its own topic needs; a piece more than one
   widget needs lives in `tui-toolkit/` instead, which also holds helpers that are
-  not widgets by themselves (layout maths, anchor narrowing).
+  not widgets by themselves (placement maths, anchor narrowing).
   A reusable component that spans several files follows the entrypoint rule too,
-  naming its entry `component.tsx`: `tui-toolkit/tooltip/` does.
+  naming its entry `component.tsx`: `tui-toolkit/panel/` and
+  `tui-toolkit/overlay/` do.
   A barrel that re-exports several components stays plural, like the spinners'
   `components.tsx`.
   These helpers are internal to this plugin, not a published surface.

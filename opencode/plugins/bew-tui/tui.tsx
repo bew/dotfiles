@@ -6,11 +6,10 @@
 // a single-file widget sits directly as `tui-widgets/<name>.tsx`.
 // A widget directory holds only what its own topic needs; a piece shared by two
 // widgets lives in `tui-toolkit/` instead.
-// This entry owns the slot claims: it composes the widgets and wires them to
-// the host slot they render into.
+// This entry claims the footer and composer slots it fills itself, and composes the widgets that render into them.
+// A widget that paints an overlay claims the `app` slot from its own factory, since that slot holds the whole main area and outlives the row its panel was opened from.
 //
-// Adding a widget means importing its factory, composing it here, claiming the
-// slot, and adding its disposer to the cleanup returned below.
+// Adding a widget means importing its factory, composing it here, claiming its slot here, and adding its disposer to the cleanup returned below.
 // A widget that claims no slot, such as the running indicator, exposes no
 // factory; the widget that owns a slot renders it directly.
 //

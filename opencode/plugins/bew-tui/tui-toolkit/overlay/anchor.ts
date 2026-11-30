@@ -1,7 +1,7 @@
-// Anchor geometry for the tooltip overlay: the box an anchored element
-// occupies, and the ref the panel reads it from.
+// Anchor geometry for the overlay: the box an anchored element occupies, and
+// the ref the panel reads it from.
 
-import type { Rect } from "./layout";
+import type { Rect } from "./room";
 
 // The box fields an anchor needs, matching a renderable's absolute position.
 export type AnchorBox = {

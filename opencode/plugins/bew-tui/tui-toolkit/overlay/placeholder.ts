@@ -1,4 +1,4 @@
-// The body a tooltip shows when its caller has nothing to draw.
+// The body an overlay shows when its caller has nothing to draw.
 
 // Rows the placeholder body shows: the label centred between blank
 // rows above and below it.

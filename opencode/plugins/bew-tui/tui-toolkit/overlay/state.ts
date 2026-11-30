@@ -29,7 +29,7 @@ import { createSignal } from "solid-js";
 import type { Accessor } from "solid-js";
 import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import type { AnchorRef } from "./anchor";
-import { requestTooltipFrame } from "./component";
+import { requestOverlayFrame } from "./component";
 
 // Milliseconds the pointer must stay away before a hover closes the panel.
 const DEFAULT_GRACE_MS = 150;
@@ -48,7 +48,7 @@ const PIN_FIELD_ASSIGNMENT = "=";
 export type OverlayState = {
   // Whether the panel should be drawn.
   // Flipping it schedules no frame of its own, so whatever flips it asks the
-  // renderer for one with `requestTooltipFrame`.
+  // renderer for one with `requestOverlayFrame`.
   readonly when: Accessor<boolean>;
 };
 
@@ -177,7 +177,7 @@ export function createPopupState(options: {
       return;
     }
     setPinnedKeys((keys) => new Set(keys).add(key));
-    requestTooltipFrame(options.tuiCtx);
+    requestOverlayFrame(options.tuiCtx);
   }
 
   // Drop the pin of the identity the panel has now.
@@ -193,7 +193,7 @@ export function createPopupState(options: {
       next.delete(key);
       return next;
     });
-    requestTooltipFrame(options.tuiCtx);
+    requestOverlayFrame(options.tuiCtx);
   }
 
   return {
@@ -239,7 +239,7 @@ export function createTooltipState(options: {
   // Ask for the frame that draws or erases the panel: toggling it changes nothing
   // else on screen, so the host has no reason of its own to repaint.
   function repaint(): void {
-    requestTooltipFrame(options.tuiCtx);
+    requestOverlayFrame(options.tuiCtx);
   }
 
   // Drop a pending close, so the pointer staying on the anchor keeps the panel.

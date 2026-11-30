@@ -14,11 +14,11 @@ import type { TextRenderable } from "@opentui/core";
 import { watch } from "node:fs";
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
-import { Tooltip } from "../../tui-toolkit/tooltip/component";
-import type { TooltipBody } from "../../tui-toolkit/tooltip/component";
-import { createPopupState, pinPerSession } from "../../tui-toolkit/tooltip/state";
-import type { PopupState } from "../../tui-toolkit/tooltip/state";
-import type { AnchorBox } from "../../tui-toolkit/tooltip/anchor";
+import { Popup } from "../../tui-toolkit/popup/component";
+import type { PopupBody } from "../../tui-toolkit/popup/component";
+import { createPopupState, pinPerSession } from "../../tui-toolkit/overlay/state";
+import type { PopupState } from "../../tui-toolkit/overlay/state";
+import type { AnchorBox } from "../../tui-toolkit/overlay/anchor";
 import { countInsights } from "./counts";
 import type { CountableMessage, StatsGroup } from "./counts";
 import { brightenColor } from "./colors";
@@ -29,7 +29,7 @@ import type {
   SessionFacts,
   SubagentFacts,
 } from "./insights";
-import { buildInsights, countInsightLines } from "./insights";
+import { buildInsights, countInsightLines, insightGroupTitle } from "./insights";
 import { InsightSectionView } from "./tooltip-section";
 import { TOOLTIP_MAX_WIDTH, contentWidth, valueWidth } from "./tooltip-width";
 import { getDcpStateDirectory, readDcpSummary } from "./dcp-state";
@@ -611,7 +611,7 @@ function StatsTooltip(props: {
 
   // Builds what the panel draws for the cells its body may use.
   // Reading the revision here subscribes the body to DCP's state-file watcher.
-  const buildBody = (contentWidthLimit: number): TooltipBody | undefined => {
+  const buildBody = (contentWidth: number): PopupBody | undefined => {
     void props.revision();
     const sessionID = sessionOnScreen(tuiCtx);
     // Nothing to describe off a session route; the panel is hidden then, and
@@ -622,11 +622,10 @@ function StatsTooltip(props: {
     const view = buildTooltipView(
       tuiCtx,
       { kind: props.kind, sessionID },
-      contentWidthLimit,
+      contentWidth,
     );
     return {
       width: view.width,
-      title: view.title,
       bodyRows: view.bodyRows,
       renderContent: () => (
         <For each={view.sections}>
@@ -644,11 +643,12 @@ function StatsTooltip(props: {
   };
 
   return (
-    <Tooltip
+    <Popup
       when={props.state.when()}
       anchorRef={props.state.anchor}
       side="onTop"
       preferredBodyWidth={TOOLTIP_MAX_WIDTH}
+      title={insightGroupTitle(props.kind)}
       body={buildBody}
       onClose={props.state.pinned() ? props.state.close : undefined}
     />

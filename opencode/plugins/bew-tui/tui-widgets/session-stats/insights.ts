@@ -161,6 +161,11 @@ const SESSION_GROUP_TITLE = "whole session";
 // Name of the group that counts what is still in the model's context.
 const CONTEXT_GROUP_TITLE = "active context";
 
+// Name the popup draws for the group it explains.
+export function insightGroupTitle(kind: "session" | "context"): string {
+  return kind === "session" ? SESSION_GROUP_TITLE : CONTEXT_GROUP_TITLE;
+}
+
 // Subagents listed individually before the list is trimmed into groups.
 const SUBAGENT_LIST_LIMIT = 7;
 

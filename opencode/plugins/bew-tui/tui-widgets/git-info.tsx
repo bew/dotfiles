@@ -44,11 +44,11 @@ import {
 } from "../lib/git-status";
 import type { BranchFactKind, BranchFacts, GitStatus } from "../lib/git-status";
 import { BrailleSpinner } from "../tui-toolkit/spinners/components";
-import type { AnchorRef } from "../tui-toolkit/tooltip/anchor";
-import { Tooltip } from "../tui-toolkit/tooltip/component";
-import type { TooltipBody } from "../tui-toolkit/tooltip/component";
-import { createTooltipState, pinPerSession } from "../tui-toolkit/tooltip/state";
-import type { AnchorHandlers } from "../tui-toolkit/tooltip/state";
+import type { AnchorRef } from "../tui-toolkit/overlay/anchor";
+import { Popup } from "../tui-toolkit/popup/component";
+import type { PopupBody } from "../tui-toolkit/popup/component";
+import { createTooltipState, pinPerSession } from "../tui-toolkit/overlay/state";
+import type { AnchorHandlers } from "../tui-toolkit/overlay/state";
 
 // `execFile` bound to a promise for the one-off `git status` calls.
 const execFileAsync = promisify(execFile);
@@ -536,7 +536,7 @@ function GitInfoTooltip(props: {
   const tuiCtx = usePlugin();
 
   // Build what the panel draws for the cells its body may use.
-  const buildBody = (contentWidth: number): TooltipBody | undefined => {
+  const buildBody = (contentWidth: number): PopupBody | undefined => {
     const source = props.source();
     if (source === undefined) {
       return undefined;
@@ -553,7 +553,6 @@ function GitInfoTooltip(props: {
       0,
     );
     return {
-      title: "GIT INFO",
       width: Math.min(
         contentWidth,
         labelWidth + TOOLTIP_COLUMN_GAP + textWidth,
@@ -593,14 +592,15 @@ function GitInfoTooltip(props: {
   };
 
   return (
-    <Tooltip
+    <Popup
       when={props.when}
       anchorRef={props.anchorRef}
       side="onTop"
       preferredBodyWidth={TOOLTIP_MAX_WIDTH}
+      title="GIT INFO"
       body={buildBody}
-      background={panelBackground(tuiCtx)}
       onClose={props.onClose}
+      background={panelBackground(tuiCtx)}
     />
   );
 }

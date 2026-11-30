@@ -1,22 +1,15 @@
-// Tests for the tooltip placement math.
+// Tests for where the overlay lands on screen.
 
 import { describe, expect, test } from "bun:test";
 import {
-  TOOLTIP_LEFT_MARGIN,
-  TOOLTIP_RIGHT_MARGIN,
-  availableRows,
-  defaultSide,
-  resolveTooltipPosition,
-} from "./layout";
-import type {
-  ContainerExtent,
-  Rect,
-  Size,
-  TooltipPosition,
-  TooltipSide,
-} from "./layout";
+  OVERLAY_LEFT_MARGIN,
+  OVERLAY_RIGHT_MARGIN,
+  resolvePosition,
+} from "./position";
+import type { Position, Size } from "./position";
+import type { ContainerExtent, Rect, Side } from "./room";
 
-// Tooltip size used by most cases.
+// Overlay size used by most cases.
 const SIZE: Size = { width: 20, height: 4 };
 
 // The area a panel is placed in: the whole terminal for most cases.
@@ -33,11 +26,11 @@ function makeAnchor(overrides: Partial<Rect> = {}): Rect {
 // Places SIZE against `anchor` on `side`, unless a case says otherwise.
 function place(
   anchor: Rect,
-  side: TooltipSide,
+  side: Side,
   size: Size = SIZE,
   area: ContainerExtent = AREA,
-): TooltipPosition {
-  return resolveTooltipPosition({
+): Position {
+  return resolvePosition({
     anchor,
     side,
     size,
@@ -46,52 +39,7 @@ function place(
   });
 }
 
-describe("defaultSide", () => {
-  test("draws above an anchor in the lower half of the area", () => {
-    expect(defaultSide(makeAnchor({ y: 25 }), AREA)).toBe("onTop");
-  });
-
-  test("draws below an anchor in the upper half of the area", () => {
-    expect(defaultSide(makeAnchor({ y: 5 }), AREA)).toBe("onBottom");
-  });
-
-  test("draws above an anchor straddling the middle", () => {
-    // Rows 19 and 20, whose middle row is the area's own middle row.
-    expect(defaultSide(makeAnchor({ y: 19, height: 2 }), AREA)).toBe("onTop");
-  });
-
-  test("counts the middle from the area's own top", () => {
-    const area: ContainerExtent = { top: 10, height: 20 };
-
-    expect(defaultSide(makeAnchor({ y: 25 }), area)).toBe("onTop");
-    expect(defaultSide(makeAnchor({ y: 15 }), area)).toBe("onBottom");
-  });
-});
-
-describe("availableRows", () => {
-  test("leaves the rows above the anchor", () => {
-    expect(availableRows(makeAnchor({ y: 20 }), "onTop", AREA)).toBe(20);
-  });
-
-  test("leaves the rows below the anchor", () => {
-    expect(availableRows(makeAnchor({ y: 20 }), "onBottom", AREA)).toBe(19);
-  });
-
-  test("leaves nothing at either edge of the area", () => {
-    expect(availableRows(makeAnchor({ y: 0 }), "onTop", AREA)).toBe(0);
-    expect(availableRows(makeAnchor({ y: 39 }), "onBottom", AREA)).toBe(0);
-  });
-
-  test("counts from the area's own edges", () => {
-    const area: ContainerExtent = { top: 5, height: 30 };
-    const anchor = makeAnchor({ y: 20 });
-
-    expect(availableRows(anchor, "onTop", area)).toBe(15);
-    expect(availableRows(anchor, "onBottom", area)).toBe(14);
-  });
-});
-
-describe("resolveTooltipPosition", () => {
+describe("resolvePosition", () => {
   test("sits above the anchor when that side is asked for", () => {
     expect(place(makeAnchor(), "onTop").top).toBe(16);
   });
@@ -124,13 +72,13 @@ describe("resolveTooltipPosition", () => {
     expect(place(makeAnchor({ y: 20 }), "onTop", SIZE, area).top).toBe(11);
   });
 
-  test("centres on an anchor narrower than the tooltip", () => {
+  test("centres on an anchor narrower than the overlay", () => {
     const anchor = makeAnchor({ x: 50, width: 4 });
 
     expect(place(anchor, "onTop").left).toBe(42);
   });
 
-  test("centres on an anchor wider than the tooltip", () => {
+  test("centres on an anchor wider than the overlay", () => {
     const anchor = makeAnchor({ x: 30, width: 60 });
 
     expect(place(anchor, "onTop").left).toBe(50);
@@ -140,14 +88,14 @@ describe("resolveTooltipPosition", () => {
     const anchor = makeAnchor({ x: 95, width: 5 });
 
     expect(place(anchor, "onTop").left).toBe(
-      VIEWPORT_WIDTH - TOOLTIP_RIGHT_MARGIN - SIZE.width,
+      VIEWPORT_WIDTH - OVERLAY_RIGHT_MARGIN - SIZE.width,
     );
   });
 
   test("keeps the margin at the left edge", () => {
     const anchor = makeAnchor({ x: 0, width: 2 });
 
-    expect(place(anchor, "onTop").left).toBe(TOOLTIP_LEFT_MARGIN);
+    expect(place(anchor, "onTop").left).toBe(OVERLAY_LEFT_MARGIN);
   });
 
   test("never returns a negative coordinate on a tiny terminal", () => {
@@ -156,7 +104,7 @@ describe("resolveTooltipPosition", () => {
 
     // Narrower than the right margin plus the panel, so the panel is left at
     // the left margin and that margin is itself cut off.
-    const position = resolveTooltipPosition({
+    const position = resolvePosition({
       anchor,
       side: "onTop",
       size: SIZE,
