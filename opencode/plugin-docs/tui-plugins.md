@@ -15,6 +15,8 @@ This page is the delta: what upstream does not say, or says in a way that misled
 - Open every render module with `/** @jsxImportSource @opentui/solid */` so JSX targets the OpenTUI Solid runtime.
 - Render functions return OpenTUI Solid JSX; call `usePlugin()` inside a component
   rendered by a slot, route, or dialog to reach `context`.
+- Bind that context to `tuiCtx` and import its type as `Context as TuiContext`.
+  The rename ensures the 'context' name is not ambiguous with other contexts like states or llm model context, etc…
 - Local plugins run in the host's Bun runtime, so `node:*` builtins are available (`node:fs`, `node:os`, `node:path`).
 
 ### Host-registered elements

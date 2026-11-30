@@ -18,7 +18,7 @@
 // slots for other plugins.
 
 import { Plugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import { createDiraliasFooter } from "./tui-widgets/diralias/widget";
 import { createGitInfo } from "./tui-widgets/git-info";
 import { RunningIndicator } from "./tui-widgets/running-indicator";
@@ -26,7 +26,7 @@ import { createSessionStats } from "./tui-widgets/session-stats/widget";
 
 export default Plugin.define({
   id: "bew-tui.tui",
-  setup(context: Context) {
+  setup(tuiCtx: TuiContext) {
     // Replaces the footer's left region — the location label and the running
     // indicator — with the running sweep, a diralias-aware path label, and a
     // git info label.
@@ -35,11 +35,11 @@ export default Plugin.define({
     // `home.footer.status` is a different region — the home screen's health and
     // version row — not the composer footer.
     const diraliasFooter = createDiraliasFooter();
-    const gitInfo = createGitInfo(context);
-    const sessionStats = createSessionStats(context);
+    const gitInfo = createGitInfo(tuiCtx);
+    const sessionStats = createSessionStats(tuiCtx);
 
     const disposeSlots = [
-      context.ui.slot({
+      tuiCtx.ui.slot({
         replace: "prompt.footer.status",
         render: (input) => (
           <box
@@ -59,7 +59,7 @@ export default Plugin.define({
       // The composer header in a session: message and tool counts for the
       // whole session and for its active context after DCP compression.
       // The wrapper fills the region so the line sits at its right edge.
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "session.composer.top",
         render: (input) => (
           <box flexDirection="row" justifyContent="flex-end" width="100%">

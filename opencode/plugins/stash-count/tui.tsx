@@ -23,7 +23,7 @@
 // host stash list on click.
 
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
-import type { Context, KeymapCommand } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext, KeymapCommand } from "@opencode/plugin/tui/context";
 import { TextAttributes } from "@opentui/core";
 import { readFileSync, watch } from "node:fs";
 import { homedir } from "node:os";
@@ -107,10 +107,10 @@ function isCommandEnabled(enabled: KeymapCommand["enabled"]): boolean {
 // Renders only while this TUI has a stash of its own, which the host exposes
 // by enabling the stash list command.
 function StashCount(props: { count: number }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const [isHovered, setIsHovered] = createSignal(false);
   const hasStash = () =>
-    context.keymap
+    tuiCtx.keymap
       .commands()
       .some(
         (command) =>
@@ -119,7 +119,7 @@ function StashCount(props: { count: number }) {
       );
   // Not every theme defines the yellow hue palette, so fall back to the
   // terminal's named yellow instead of dereferencing a missing palette.
-  const defaultColor = context.theme.hue.yellow?.[400] ?? "yellow";
+  const defaultColor = tuiCtx.theme.hue.yellow?.[400] ?? "yellow";
 
   return (
     <Show when={hasStash()}>
@@ -136,7 +136,7 @@ function StashCount(props: { count: number }) {
           event.stopPropagation();
           // The host enables this command only while this TUI's stash is
           // non-empty, which is the same condition that renders this text.
-          context.keymap.dispatch(STASH_LIST_COMMAND);
+          tuiCtx.keymap.dispatch(STASH_LIST_COMMAND);
         }}
       >{props.count > 0 ? `Stash: ${props.count}` : "Stash"}</text>
     </Show>
@@ -145,7 +145,7 @@ function StashCount(props: { count: number }) {
 
 export default Plugin.define({
   id: "stash-count.tui",
-  setup(context: Context) {
+  setup(tuiCtx: TuiContext) {
     const stashPath = join(getStateDirectory(), "prompt-stash.jsonl");
     const [count, setCount] = createSignal(countStashedPrompts(stashPath));
 
@@ -177,11 +177,11 @@ export default Plugin.define({
 
     const render = () => <StashCount count={count()} />;
     const disposers: Array<() => void> = [
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "home.footer.status",
         render,
       }),
-      context.ui.slot({
+      tuiCtx.ui.slot({
         after: "prompt.footer.status",
         render,
       }),

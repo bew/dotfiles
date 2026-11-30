@@ -27,7 +27,7 @@
 
 import { createSignal } from "solid-js";
 import type { Accessor } from "solid-js";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import type { AnchorRef } from "./anchor";
 import { requestTooltipFrame } from "./component";
 
@@ -62,13 +62,13 @@ export type PinFields = Record<string, string | number | boolean>;
 // own rule after the one it overrides.
 // A rule yielding nothing makes the whole panel unpinnable, rather than pinning
 // it on the fields the remaining rules contributed.
-export type PinRule = (pluginCtx: Context) => PinFields | undefined;
+export type PinRule = (tuiCtx: TuiContext) => PinFields | undefined;
 
 // Pin rule keyed on the session the route shows.
 // Leaving a session hides its panel while keeping the pin, so returning to that
 // session brings the panel back, and off a session route nothing is pinned.
-export function pinPerSession(pluginCtx: Context): PinFields | undefined {
-  const route = pluginCtx.ui.router.current();
+export function pinPerSession(tuiCtx: TuiContext): PinFields | undefined {
+  const route = tuiCtx.ui.router.current();
   return route.type === "session" ? { session: route.sessionID } : undefined;
 }
 
@@ -121,7 +121,7 @@ export type TooltipState = PopupState & {
 // session keeps one short entry per session it pinned.
 export function createPopupState(options: {
   // Plugin context, which the pin rules read the route from.
-  readonly pluginCtx: Context;
+  readonly tuiCtx: TuiContext;
   // Ref for the element the panel points at.
   readonly anchor: AnchorRef;
   // Rules naming the panel's pin fields, in merge order.
@@ -147,7 +147,7 @@ export function createPopupState(options: {
     }
     let fields: PinFields = {};
     for (const rule of pins) {
-      const contributed = rule(options.pluginCtx);
+      const contributed = rule(options.tuiCtx);
       if (contributed === undefined) {
         return undefined;
       }
@@ -177,7 +177,7 @@ export function createPopupState(options: {
       return;
     }
     setPinnedKeys((keys) => new Set(keys).add(key));
-    requestTooltipFrame(options.pluginCtx);
+    requestTooltipFrame(options.tuiCtx);
   }
 
   // Drop the pin of the identity the panel has now.
@@ -193,7 +193,7 @@ export function createPopupState(options: {
       next.delete(key);
       return next;
     });
-    requestTooltipFrame(options.pluginCtx);
+    requestTooltipFrame(options.tuiCtx);
   }
 
   return {
@@ -212,7 +212,7 @@ export function createPopupState(options: {
 // the pointer rests on the anchor and closes after the grace once it leaves.
 export function createTooltipState(options: {
   // Plugin context, which the pin rules read the route from.
-  readonly pluginCtx: Context;
+  readonly tuiCtx: TuiContext;
   // Ref for the element the panel points at.
   readonly anchor: AnchorRef;
   // Rules naming the panel's pin fields, in merge order.
@@ -222,7 +222,7 @@ export function createTooltipState(options: {
 }): TooltipState {
   const graceMs = options.graceMs ?? DEFAULT_GRACE_MS;
   const popup = createPopupState({
-    pluginCtx: options.pluginCtx,
+    tuiCtx: options.tuiCtx,
     anchor: options.anchor,
     pins: options.pins,
   });
@@ -239,7 +239,7 @@ export function createTooltipState(options: {
   // Ask for the frame that draws or erases the panel: toggling it changes nothing
   // else on screen, so the host has no reason of its own to repaint.
   function repaint(): void {
-    requestTooltipFrame(options.pluginCtx);
+    requestTooltipFrame(options.tuiCtx);
   }
 
   // Drop a pending close, so the pointer staying on the anchor keeps the panel.

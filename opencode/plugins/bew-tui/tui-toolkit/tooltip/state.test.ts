@@ -1,7 +1,7 @@
 // Tests for the popup and tooltip state.
 
 import { describe, expect, jest, test } from "bun:test";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import type { AnchorRef } from "./anchor";
 import { createPopupState, createTooltipState, pinPerSession } from "./state";
 
@@ -11,19 +11,19 @@ const NO_ANCHOR: AnchorRef = () => undefined;
 // Plugin context stub: the session its route shows, and how many frames the
 // state asked for.
 function fakePluginContext(route: () => unknown): {
-  readonly pluginCtx: Context;
+  readonly tuiCtx: TuiContext;
   readonly frameCount: () => number;
 } {
   let frames = 0;
-  const pluginCtx = {
+  const tuiCtx = {
     ui: { router: { current: route } },
     renderer: {
       requestRender: () => {
         frames += 1;
       },
     },
-  } as unknown as Context;
-  return { pluginCtx, frameCount: () => frames };
+  } as unknown as TuiContext;
+  return { tuiCtx, frameCount: () => frames };
 }
 
 // Route that reports the session a test switches to, or another route while it
@@ -37,8 +37,8 @@ function sessionRoute(onScreen: { sessionID: string | undefined }) {
 
 describe("createPopupState", () => {
   test("leaves a panel with no rule unpinnable", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
-    const state = createPopupState({ pluginCtx, anchor: NO_ANCHOR });
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const state = createPopupState({ tuiCtx, anchor: NO_ANCHOR });
 
     expect(state.pin()).toBeUndefined();
     state.open();
@@ -46,9 +46,9 @@ describe("createPopupState", () => {
   });
 
   test("merges rules in order with later fields winning", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [() => ({ session: "a", group: "session" }), () => ({ group: "context" })],
     });
@@ -57,9 +57,9 @@ describe("createPopupState", () => {
   });
 
   test("makes the panel unpinnable when a rule declines it", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [() => undefined, () => ({ session: "a" })],
     });
@@ -71,9 +71,9 @@ describe("createPopupState", () => {
 
   test("pins only the session on screen", () => {
     const onScreen: { sessionID: string | undefined } = { sessionID: "a" };
-    const { pluginCtx } = fakePluginContext(sessionRoute(onScreen));
+    const { tuiCtx } = fakePluginContext(sessionRoute(onScreen));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -90,9 +90,9 @@ describe("createPopupState", () => {
 
   test("closes only the pin of the session on screen", () => {
     const onScreen: { sessionID: string | undefined } = { sessionID: "a" };
-    const { pluginCtx } = fakePluginContext(sessionRoute(onScreen));
+    const { tuiCtx } = fakePluginContext(sessionRoute(onScreen));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -109,9 +109,9 @@ describe("createPopupState", () => {
 
   test("pins nothing off a session route", () => {
     const onScreen: { sessionID: string | undefined } = { sessionID: undefined };
-    const { pluginCtx } = fakePluginContext(sessionRoute(onScreen));
+    const { tuiCtx } = fakePluginContext(sessionRoute(onScreen));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -125,9 +125,9 @@ describe("createPopupState", () => {
       sessionID: "a",
       swapped: false,
     };
-    const { pluginCtx } = fakePluginContext(sessionRoute(onScreen));
+    const { tuiCtx } = fakePluginContext(sessionRoute(onScreen));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [
         // A fresh record per read, with its fields listed in another order once
@@ -147,9 +147,9 @@ describe("createPopupState", () => {
   });
 
   test("defaults when to the pin", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -160,10 +160,10 @@ describe("createPopupState", () => {
   });
 
   test("keeps a caller's when", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
     let visible = false;
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
       when: () => visible,
@@ -176,11 +176,11 @@ describe("createPopupState", () => {
   });
 
   test("asks for a frame only when a pin changes", () => {
-    const { pluginCtx, frameCount } = fakePluginContext(
+    const { tuiCtx, frameCount } = fakePluginContext(
       sessionRoute({ sessionID: "a" }),
     );
     const state = createPopupState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -199,9 +199,9 @@ describe("createPopupState", () => {
 describe("createTooltipState", () => {
   // A tooltip whose pin a click takes on the session on screen.
   function tooltipState(onScreen: { sessionID: string | undefined }) {
-    const { pluginCtx, frameCount } = fakePluginContext(sessionRoute(onScreen));
+    const { tuiCtx, frameCount } = fakePluginContext(sessionRoute(onScreen));
     const state = createTooltipState({
-      pluginCtx,
+      tuiCtx,
       anchor: NO_ANCHOR,
       pins: [pinPerSession],
     });
@@ -270,8 +270,8 @@ describe("createTooltipState", () => {
   });
 
   test("stays hover-only while unpinnable", () => {
-    const { pluginCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
-    const state = createTooltipState({ pluginCtx, anchor: NO_ANCHOR });
+    const { tuiCtx } = fakePluginContext(sessionRoute({ sessionID: "a" }));
+    const state = createTooltipState({ tuiCtx, anchor: NO_ANCHOR });
 
     state.mouseHandlers.onMouseOver();
     state.mouseHandlers.onMouseUp({ button: 0 });

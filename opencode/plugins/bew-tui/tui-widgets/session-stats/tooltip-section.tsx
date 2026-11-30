@@ -3,7 +3,7 @@
 // and one label/value row.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import { TextAttributes } from "@opentui/core";
 import { For, Show } from "solid-js";
 import type { InsightRow, InsightSection, InsightSegment, InsightToneName } from "./insights";
@@ -33,13 +33,13 @@ const DETAIL_TOKEN_DIM = 0.4;
 export function InsightSectionView(props: {
   readonly section: InsightSection;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
 
   return (
     <box flexDirection="column">
       <Show when={props.section.heading.length > 0}>
         <text
-          fg={context.theme.hue.accent[400]}
+          fg={tuiCtx.theme.hue.accent[400]}
           attributes={TextAttributes.BOLD}
           wrapMode="none"
           truncate
@@ -67,13 +67,13 @@ function InsightRowView(props: {
   readonly row: InsightRow;
   readonly isLastDetail: boolean;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const labelWidth = isDetailRow(props.row) ? DETAIL_INDENT : LABEL_WIDTH;
 
   return (
     <box flexDirection="row" gap={LABEL_GAP}>
       <text
-        fg={context.theme.text.muted}
+        fg={tuiCtx.theme.text.muted}
         width={labelWidth}
         wrapMode="none"
       >
@@ -83,7 +83,7 @@ function InsightRowView(props: {
         <For each={props.row.segments}>
           {(segment) => (
             <text
-              fg={segmentColor(context, segment.tone)}
+              fg={segmentColor(tuiCtx, segment.tone)}
               attributes={
                 segment.bold === true ? TextAttributes.BOLD : undefined
               }
@@ -123,12 +123,12 @@ function rowPrefix(row: InsightRow, isLastDetail: boolean): string {
 // yellow, a duration in its orange, a cost or a failure count in its error red,
 // a subagent name in its blue, and a description muted.
 function segmentColor(
-  context: Context,
+  tuiCtx: TuiContext,
   tone: InsightSegment["tone"] = "default",
 ): string {
   const tones = typeof tone === "string" ? [tone] : tone;
   const base = tones.find((candidate) => candidate !== "muted") ?? "muted";
-  const color = baseToneColor(context, base);
+  const color = baseToneColor(tuiCtx, base);
   const isMuted = tones.includes("muted");
   if (base === "muted" || !isMuted) {
     return color;
@@ -137,23 +137,23 @@ function segmentColor(
 }
 
 // Colour of a base tone, before any `muted` modifier.
-function baseToneColor(context: Context, tone: InsightToneName): string {
+function baseToneColor(tuiCtx: TuiContext, tone: InsightToneName): string {
   if (tone === "count") {
-    return context.theme.hue.yellow?.[400] ?? COUNT_FALLBACK_COLOR;
+    return tuiCtx.theme.hue.yellow?.[400] ?? COUNT_FALLBACK_COLOR;
   }
   if (tone === "cost" || tone === "error") {
-    return context.theme.text.feedback.error.base;
+    return tuiCtx.theme.text.feedback.error.base;
   }
   if (tone === "time") {
-    return context.theme.hue.orange?.[400] ?? TIME_FALLBACK_COLOR;
+    return tuiCtx.theme.hue.orange?.[400] ?? TIME_FALLBACK_COLOR;
   }
   if (tone === "agent") {
-    return context.theme.hue.blue?.[400] ?? AGENT_FALLBACK_COLOR;
+    return tuiCtx.theme.hue.blue?.[400] ?? AGENT_FALLBACK_COLOR;
   }
   if (tone === "muted") {
-    return context.theme.text.muted;
+    return tuiCtx.theme.text.muted;
   }
-  return context.theme.text.base;
+  return tuiCtx.theme.text.base;
 }
 
 // Whether the row at `index` ends a run of detail rows, so its prefix closes

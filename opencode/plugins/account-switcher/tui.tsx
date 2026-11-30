@@ -10,7 +10,7 @@
 // the file compiles the same whether or not the loader configures it.
 
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import { For, Show, createSignal } from "solid-js";
 
 // One credential of one integration, reduced to the fields the status surfaces
@@ -48,24 +48,24 @@ function AccountBar(props: {
   accounts: readonly Account[];
   onSelect: (credentialID: string) => void;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   // The provider currently selected in the prompt box owns the accounts shown.
   const rows = () =>
     props.accounts.filter(
-      (account) => account.integrationID === context.ui.model.current()?.providerID,
+      (account) => account.integrationID === tuiCtx.ui.model.current()?.providerID,
     );
   // Inactive accounts sit on a dark-gray chip; the active one pops on accent.
-  const idleBar = () => context.theme.hue.gray[800];
-  const activeBar = () => context.theme.hue.accent[400];
+  const idleBar = () => tuiCtx.theme.hue.gray[800];
+  const activeBar = () => tuiCtx.theme.hue.accent[400];
   return (
     <Show when={rows().length >= 2}>
       <box flexDirection="row">
-        <text fg={context.theme.text.default}>Selected account:</text>
+        <text fg={tuiCtx.theme.text.default}>Selected account:</text>
         <For each={rows()}>
           {(account) => (
             <text
               bg={account.active ? activeBar() : idleBar()}
-              fg={account.active ? context.theme.background.default : context.theme.text.default}
+              fg={account.active ? tuiCtx.theme.background.default : tuiCtx.theme.text.default}
               onMouseUp={(event) => handleClick(event, () => props.onSelect(account.credentialID))}
             >
               {` ${account.label} `}
@@ -79,12 +79,12 @@ function AccountBar(props: {
 
 export default Plugin.define({
   id: "account-switcher.tui",
-  setup(context: Context) {
+  setup(tuiCtx: TuiContext) {
     const [accounts, setAccounts] = createSignal<readonly Account[]>([]);
 
     // Surface a failed credential round-trip without crashing the plugin.
     function reportError(error: unknown): void {
-      context.ui.toast.show({
+      tuiCtx.ui.toast.show({
         message: `account-switcher: ${error instanceof Error ? error.message : String(error)}`,
         variant: "error",
       });
@@ -94,7 +94,7 @@ export default Plugin.define({
     // The server orders by `active` first, so re-sort by id (which is
     // time-ordered) to keep the account order stable as the active one changes.
     async function refresh(): Promise<void> {
-      const credentials = await context.client.credential.list();
+      const credentials = await tuiCtx.client.credential.list();
       setAccounts(
         [...credentials]
           .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -114,22 +114,22 @@ export default Plugin.define({
         return;
       }
       try {
-        await context.client.credential.activate({ credentialID });
+        await tuiCtx.client.credential.activate({ credentialID });
       } catch (error) {
         reportError(error);
         return;
       }
       await refresh();
-      context.ui.toast.show({ message: "Account switched" });
+      tuiCtx.ui.toast.show({ message: "Account switched" });
     }
 
     // Slot claims and event subscriptions must all be released on unload.
     const disposers: Array<() => void> = [
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "home.footer.status",
         render: () => <AccountBar accounts={accounts()} onSelect={activate} />,
       }),
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "session.composer.top",
         render: () => <AccountBar accounts={accounts()} onSelect={activate} />,
       }),
@@ -138,7 +138,7 @@ export default Plugin.define({
     void refresh().catch(reportError);
     for (const type of ACCOUNT_EVENTS) {
       disposers.push(
-        context.data.on(type, () => {
+        tuiCtx.data.on(type, () => {
           void refresh().catch(reportError);
         }),
       );

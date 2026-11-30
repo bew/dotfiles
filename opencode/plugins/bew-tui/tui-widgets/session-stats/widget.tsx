@@ -9,7 +9,7 @@
 // follows a compression.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import type { TextRenderable } from "@opentui/core";
 import { watch } from "node:fs";
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
@@ -104,7 +104,7 @@ export type SessionStatsLine = {
 //
 // The watch and the tooltip overlay are owned by the plugin rather than a
 // rendered component, so they are started once and survive slot re-renders.
-export function createSessionStats(context: Context): SessionStatsLine {
+export function createSessionStats(tuiCtx: TuiContext): SessionStatsLine {
   // Bumped whenever DCP rewrites a state file, so the counts re-read it.
   const [revision, setRevision] = createSignal(0);
   const stopWatching = watchDcpState(() => setRevision((value) => value + 1));
@@ -140,12 +140,12 @@ export function createSessionStats(context: Context): SessionStatsLine {
   // The group is not part of the pin: the popup a group opens is what tells the
   // two apart, so a closed group simply has no pin.
   const sessionPopup = createPopupState({
-    pluginCtx: context,
+    tuiCtx,
     anchor: () => anchorBoxOf("session"),
     pins: [pinPerSession],
   });
   const contextPopup = createPopupState({
-    pluginCtx: context,
+    tuiCtx,
     anchor: () => anchorBoxOf("context"),
     pins: [pinPerSession],
   });
@@ -160,7 +160,7 @@ export function createSessionStats(context: Context): SessionStatsLine {
   // A line drawn for another session changes nothing, since no pin can name a
   // session the route does not show.
   function toggleGroup(kind: StatsGroupKind, sessionID: string): void {
-    if (sessionOnScreen(context) !== sessionID) {
+    if (sessionOnScreen(tuiCtx) !== sessionID) {
       return;
     }
     const popup = popupOf(kind);
@@ -184,14 +184,14 @@ export function createSessionStats(context: Context): SessionStatsLine {
   // The count group open for the given session, which is nothing while another
   // session is on screen.
   function openKindOf(sessionID: string): StatsGroupKind | undefined {
-    return sessionOnScreen(context) === sessionID
+    return sessionOnScreen(tuiCtx) === sessionID
       ? openKindOnScreen()
       : undefined;
   }
 
   // The tooltip lives in the app slot, whose box is the whole main area, so an
   // absolutely positioned child can sit above the composer.
-  const disposeTooltip = context.ui.slot({
+  const disposeTooltip = tuiCtx.ui.slot({
     append: "app",
     render: () => (
       <>
@@ -227,8 +227,8 @@ export function createSessionStats(context: Context): SessionStatsLine {
 }
 
 // Session the route shows, or nothing while another route is open.
-function sessionOnScreen(pluginCtx: Context): string | undefined {
-  const route = pluginCtx.ui.router.current();
+function sessionOnScreen(tuiCtx: TuiContext): string | undefined {
+  const route = tuiCtx.ui.router.current();
   return route.type === "session" ? route.sessionID : undefined;
 }
 
@@ -277,13 +277,13 @@ function watchDcpState(onChange: () => void): () => void {
 // on demand, so the counts would otherwise cover just that window.
 // Reading the store here keeps the caller's effect subscribed, so the load
 // repeats whenever the host truncates the window again.
-function loadTranscript(context: Context, sessionID: string): void {
-  if (context.data.session.message.list(sessionID).length === 0) {
-    void syncTranscript(context, sessionID);
+function loadTranscript(tuiCtx: TuiContext, sessionID: string): void {
+  if (tuiCtx.data.session.message.list(sessionID).length === 0) {
+    void syncTranscript(tuiCtx, sessionID);
     return;
   }
 
-  void extendTranscript(context, sessionID).catch(() => {
+  void extendTranscript(tuiCtx, sessionID).catch(() => {
     // The paging methods are undocumented; a throw from the shape check itself
     // must not break the render.
   });
@@ -293,18 +293,18 @@ function loadTranscript(context: Context, sessionID: string): void {
 // rest of its transcript.
 // A failure leaves the counts on whatever was loaded.
 async function syncTranscript(
-  context: Context,
+  tuiCtx: TuiContext,
   sessionID: string,
 ): Promise<void> {
   try {
-    await context.data.session.message.sync(sessionID);
+    await tuiCtx.data.session.message.sync(sessionID);
   } catch {
     // A session can be deleted while it loads; the counts stay empty until
     // the store has messages.
     return;
   }
 
-  await extendTranscript(context, sessionID);
+  await extendTranscript(tuiCtx, sessionID);
 }
 
 // Page the messages older than the loaded window into the store.
@@ -313,12 +313,12 @@ async function syncTranscript(
 // unfinished load is reported: the counts would otherwise silently cover
 // only the newest window.
 async function extendTranscript(
-  context: Context,
+  tuiCtx: TuiContext,
   sessionID: string,
 ): Promise<void> {
-  const history = context.data.session.message as MessageHistoryStore;
+  const history = tuiCtx.data.session.message as MessageHistoryStore;
   if (history.more === undefined || history.loadMore === undefined) {
-    reportPagingProblem(context, sessionID, "missing", MISSING_PAGING_WARNING);
+    reportPagingProblem(tuiCtx, sessionID, "missing", MISSING_PAGING_WARNING);
     return;
   }
 
@@ -329,13 +329,13 @@ async function extendTranscript(
   try {
     await history.loadMore(sessionID, { all: true });
   } catch {
-    reportPagingProblem(context, sessionID, "failed", FAILED_PAGING_WARNING);
+    reportPagingProblem(tuiCtx, sessionID, "failed", FAILED_PAGING_WARNING);
     return;
   }
 
   if (history.more(sessionID) === true) {
     reportPagingProblem(
-      context,
+      tuiCtx,
       sessionID,
       "incomplete",
       INCOMPLETE_PAGING_WARNING,
@@ -353,7 +353,7 @@ const reportedPagingProblems = new Set<string>();
 // notification while the TUI is unfocused) is the only sign that the paging
 // surface has changed under the widget.
 function reportPagingProblem(
-  context: Context,
+  tuiCtx: TuiContext,
   sessionID: string,
   reason: string,
   message: string,
@@ -364,12 +364,12 @@ function reportPagingProblem(
   }
   reportedPagingProblems.add(key);
 
-  context.ui.toast.show({
+  tuiCtx.ui.toast.show({
     title: "session stats",
     message,
     variant: "warning",
   });
-  void context.attention
+  void tuiCtx.attention
     .notify({
       title: "session stats",
       message,
@@ -398,7 +398,7 @@ function SessionStats(props: {
   readonly onToggle: (kind: StatsGroupKind, sessionID: string) => void;
   readonly onRegister: (kind: StatsGroupKind, element: TextRenderable) => void;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const [dcp, setDcp] = createSignal<DcpSummary>(
     readDcpSummary(props.sessionID),
   );
@@ -406,7 +406,7 @@ function SessionStats(props: {
   // A session opens with only a short window of messages loaded, so ask the
   // store for the rest; the counts then cover the whole transcript.
   createEffect(() => {
-    loadTranscript(context, props.sessionID);
+    loadTranscript(tuiCtx, props.sessionID);
   });
 
   // Re-read DCP's summary when the session changes or DCP rewrites state.
@@ -421,7 +421,7 @@ function SessionStats(props: {
 
   const insights = createMemo(() =>
     countInsights(
-      context.data.session.message.list(props.sessionID),
+      tuiCtx.data.session.message.list(props.sessionID),
       dcp().compressed,
     ),
   );
@@ -444,11 +444,11 @@ function SessionStats(props: {
   };
 
   // Muted theme colour, shared by the session group and the separator.
-  const mutedColor = context.theme.text.muted;
+  const mutedColor = tuiCtx.theme.text.muted;
 
   // Accent colour, shared by the context group and the `ctx info` marker that
   // stands in for it while the two groups are merged.
-  const contextColor = context.theme.hue.accent[400];
+  const contextColor = tuiCtx.theme.hue.accent[400];
 
   // Colour for a clickable piece: its base colour, or a brighter shade of the
   // same hue while its tooltip is open.
@@ -607,20 +607,20 @@ function StatsTooltip(props: {
   readonly kind: StatsGroupKind;
   readonly revision: Accessor<number>;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
 
   // Builds what the panel draws for the cells its body may use.
   // Reading the revision here subscribes the body to DCP's state-file watcher.
   const buildBody = (contentWidthLimit: number): TooltipBody | undefined => {
     void props.revision();
-    const sessionID = sessionOnScreen(context);
+    const sessionID = sessionOnScreen(tuiCtx);
     // Nothing to describe off a session route; the panel is hidden then, and
     // showing a placeholder is left to it.
     if (sessionID === undefined) {
       return undefined;
     }
     const view = buildTooltipView(
-      context,
+      tuiCtx,
       { kind: props.kind, sessionID },
       contentWidthLimit,
     );
@@ -670,12 +670,12 @@ type TooltipView = {
 // titled `error` section, since the panel is a readout and a visible reason
 // beats a tooltip that would blank out.
 function buildTooltipView(
-  context: Context,
+  tuiCtx: TuiContext,
   target: StatsGroupTarget,
   widthLimit: number,
 ): TooltipView {
   try {
-    const group = buildTooltipGroup(context, target, widthLimit);
+    const group = buildTooltipGroup(tuiCtx, target, widthLimit);
     return {
       title: group.title,
       sections: group.sections,
@@ -707,18 +707,18 @@ function buildTooltipView(
 // The tooltip group for an open kind: the counters, the session's totals, the
 // window usage, and DCP's compression state.
 function buildTooltipGroup(
-  context: Context,
+  tuiCtx: TuiContext,
   target: StatsGroupTarget,
   widthLimit: number,
 ): InsightGroup {
   const sessionID = target.sessionID;
-  const messages = context.data.session.message.list(sessionID) ?? [];
+  const messages = tuiCtx.data.session.message.list(sessionID) ?? [];
   const dcp = readDcpSummary(sessionID);
-  const info = context.data.session.get(sessionID);
+  const info = tuiCtx.data.session.get(sessionID);
   const systemPrompt =
-    info === undefined ? undefined : agentSystemPrompt(context, info);
+    info === undefined ? undefined : agentSystemPrompt(tuiCtx, info);
   const stats = countInsights(messages, dcp.compressed, systemPrompt);
-  const location = locationGroup(context);
+  const location = locationGroup(tuiCtx);
 
   return buildInsights({
     stats,
@@ -727,8 +727,8 @@ function buildTooltipGroup(
         ? EMPTY_SESSION_FACTS
         : {
             costUsd: info.cost,
-            familyCostUsd: context.data.session.cost(sessionID),
-            subagents: collectSubagents(context, sessionID),
+            familyCostUsd: tuiCtx.data.session.cost(sessionID),
+            subagents: collectSubagents(tuiCtx, sessionID),
             inputTokens: info.tokens.input,
             outputTokens: info.tokens.output,
             reasoningTokens: info.tokens.reasoning,
@@ -749,7 +749,7 @@ function buildTooltipGroup(
       messages,
       dcp,
       info?.model,
-      listModels(context),
+      listModels(tuiCtx),
     ),
     dcp,
     valueWidth: valueWidth(widthLimit),
@@ -761,14 +761,14 @@ function buildTooltipGroup(
 //
 // Read through a narrow type: the collection hangs off the data layer's
 // location group, well away from anything the tooltip otherwise touches.
-function listModels(context: Context): readonly ModelInfoShape[] | undefined {
-  return locationGroup(context)?.model?.list?.();
+function listModels(tuiCtx: TuiContext): readonly ModelInfoShape[] | undefined {
+  return locationGroup(tuiCtx)?.model?.list?.();
 }
 
 // The data layer's location group, narrowed to the
 // collections the tooltip reads.
-function locationGroup(context: Context): LocationGroup | undefined {
-  return (context.data as { readonly location?: LocationGroup }).location;
+function locationGroup(tuiCtx: TuiContext): LocationGroup | undefined {
+  return (tuiCtx.data as { readonly location?: LocationGroup }).location;
 }
 
 // The agent fields the system-prompt lookup and the available count read.
@@ -801,10 +801,10 @@ type LocationGroup = {
 
 // The system prompt of the session's selected agent, when the host exposes it.
 function agentSystemPrompt(
-  context: Context,
+  tuiCtx: TuiContext,
   info: { readonly agent?: string; readonly location: unknown },
 ): string | undefined {
-  const agents = locationGroup(context)?.agent?.list?.(info.location);
+  const agents = locationGroup(tuiCtx)?.agent?.list?.(info.location);
   return agents?.find((agent) => agent.id === info.agent)?.system;
 }
 
@@ -832,10 +832,10 @@ type SessionTreeEntry = {
 // The host's family list is keyed by root, so it cannot answer this for a
 // nested session; walking the parent links stays right at either level.
 function collectSubagents(
-  context: Context,
+  tuiCtx: TuiContext,
   sessionID: string,
 ): readonly SubagentFacts[] {
-  const sessions = context.data.session.list();
+  const sessions = tuiCtx.data.session.list();
   const childIds = childSessions(sessions);
   const sessionsByID = new Map<string, SessionTreeEntry>(
     sessions.map((session) => [session.id, session]),

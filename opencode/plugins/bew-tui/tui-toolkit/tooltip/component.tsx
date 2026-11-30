@@ -6,7 +6,7 @@
 // allows absolute positioning: the `app` slot's box is the whole main area.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import { useRenderer, useTerminalDimensions } from "@opentui/solid";
 import type { BoxRenderable, ColorInput, MouseEvent } from "@opentui/core";
 import {
@@ -134,8 +134,8 @@ export type TooltipProps = {
 // panel from an app-slot handler schedules no frame, and the toggle would sit
 // undrawn until the next keystroke or pointer move.
 // Every caller that flips `when` therefore asks for that frame here.
-export function requestTooltipFrame(context: Context): void {
-  context.renderer.requestRender();
+export function requestTooltipFrame(tuiCtx: TuiContext): void {
+  tuiCtx.renderer.requestRender();
 }
 
 // The panel's box as decided for one placement: a rebuild draws the panel at
@@ -187,7 +187,7 @@ type PanelPlacement = {
 // The area is the host's main area, which the panel measures: it is not the
 // whole terminal, so bottom bars the host draws take rows off it.
 export function Tooltip(props: TooltipProps) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const renderer = useRenderer();
   const viewport = useTerminalDimensions();
 
@@ -270,7 +270,7 @@ export function Tooltip(props: TooltipProps) {
   // Fill colour of the tooltip body: the caller's, for a panel that must stand
   // apart from the surface it covers; the neutral panel grey otherwise.
   const panelColor = (): ColorInput =>
-    props.background ?? context.theme.hue.gray[600];
+    props.background ?? tuiCtx.theme.hue.gray[600];
 
   // The body carries no background: the panel's own colour fills behind it.
 
@@ -520,7 +520,7 @@ export function Tooltip(props: TooltipProps) {
                       {(title) => (
                         <text
                           fg={panelColor()}
-                          bg={context.theme.text.base}
+                          bg={tuiCtx.theme.text.base}
                           selectable={false}
                           wrapMode="none"
                           truncate
@@ -535,7 +535,7 @@ export function Tooltip(props: TooltipProps) {
                     fallback={<box width={1} flexShrink={0} />}
                   >
                     <text
-                      fg={context.theme.text.muted}
+                      fg={tuiCtx.theme.text.muted}
                       selectable={false}
                       wrapMode="none"
                       onMouseUp={handleClose}

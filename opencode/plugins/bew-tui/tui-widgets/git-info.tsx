@@ -18,7 +18,7 @@
 // adaptive poll in `lib/git-watcher`.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import type { BoxRenderable, ColorInput } from "@opentui/core";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -102,7 +102,7 @@ export type GitInfo = {
 // starts once and survives any re-render of the slot.
 // The hover tooltip is claimed from here too, since it is painted in the app
 // slot while the label lives in the footer slot.
-export function createGitInfo(context: Context): GitInfo {
+export function createGitInfo(tuiCtx: TuiContext): GitInfo {
   // Bumped on every poll, so the label re-runs git status.
   const [tick, setTick] = createSignal(0);
 
@@ -131,7 +131,7 @@ export function createGitInfo(context: Context): GitInfo {
   // Hover and click state of the panel: hover opens it transiently, a click pins
   // it open for the session on screen.
   const tooltipState = createTooltipState({
-    pluginCtx: context,
+    tuiCtx,
     anchor: anchorRef,
     pins: [pinPerSession],
   });
@@ -144,10 +144,10 @@ export function createGitInfo(context: Context): GitInfo {
     subscribeToolCalls: (onToolCall) => {
       const report = (event: { readonly data: { readonly sessionID: string } }) =>
         onToolCall(
-          context.data.session.get(event.data.sessionID)?.location?.directory,
+          tuiCtx.data.session.get(event.data.sessionID)?.location?.directory,
         );
-      const stopSuccess = context.data.on("session.tool.success", report);
-      const stopFailure = context.data.on("session.tool.failed", report);
+      const stopSuccess = tuiCtx.data.on("session.tool.success", report);
+      const stopFailure = tuiCtx.data.on("session.tool.failed", report);
       return () => {
         stopSuccess();
         stopFailure();
@@ -156,16 +156,16 @@ export function createGitInfo(context: Context): GitInfo {
     // A finished turn starts the quiet the backoff is meant to cover, so the
     // poll returns to its floor as soon as the session goes idle.
     subscribeTurnEnds: (onTurnEnd) =>
-      context.data.on("session.idle", (event) =>
+      tuiCtx.data.on("session.idle", (event) =>
         onTurnEnd(
-          context.data.session.get(event.data.sessionID)?.location?.directory,
+          tuiCtx.data.session.get(event.data.sessionID)?.location?.directory,
         ),
       ),
   });
 
   // The app slot holds the whole main area, so a panel drawn absolutely there
   // sits above the footer row the label is drawn in.
-  const disposeTooltip = context.ui.slot({
+  const disposeTooltip = tuiCtx.ui.slot({
     append: "app",
     render: () => (
       <GitInfoTooltip
@@ -226,7 +226,7 @@ function GitBranchStatus(props: {
   // Hover and click props of the tooltip, spread onto the label's box.
   readonly mouseHandlers: AnchorHandlers;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const [status, setStatus] = createSignal<GitStatus | undefined>(undefined);
   const [slow, setSlow] = createSignal(false);
   const [updated, setUpdated] = createSignal(false);
@@ -241,8 +241,8 @@ function GitBranchStatus(props: {
   // the home composer, which has no session.
   const location = () =>
     props.sessionID === undefined
-      ? context.location ?? context.data.location.default()
-      : context.data.session.get(props.sessionID)?.location;
+      ? tuiCtx.location ?? tuiCtx.data.location.default()
+      : tuiCtx.data.session.get(props.sessionID)?.location;
 
   const directory = () => location()?.directory;
 
@@ -251,7 +251,7 @@ function GitBranchStatus(props: {
     if (current === undefined) {
       return undefined;
     }
-    return context.data.location.vcs.info(current)?.branch.current;
+    return tuiCtx.data.location.vcs.info(current)?.branch.current;
   };
 
   // Publish the directory so the poller scopes its runs to it, and start the
@@ -380,7 +380,7 @@ function GitBranchStatus(props: {
         );
         const facts = createMemo(() => branchFacts(name(), status()));
         const paintedFacts = createMemo(() =>
-          paintFacts(context, facts(), status()),
+          paintFacts(tuiCtx, facts(), status()),
         );
         return (
           <box flexDirection="row" gap={1} flexShrink={0}>
@@ -394,10 +394,10 @@ function GitBranchStatus(props: {
               {...props.mouseHandlers}
             >
               <Show when={slow()}>
-                <BrailleSpinner color={glyphColor(context)} />
+                <BrailleSpinner color={glyphColor(tuiCtx)} />
               </Show>
               <text
-                fg={glyphColor(context)}
+                fg={glyphColor(tuiCtx)}
                 selectable={false}
                 wrapMode="none"
                 truncate
@@ -441,7 +441,7 @@ function GitBranchStatus(props: {
             </box>
             <Show when={updated()}>
               <text
-                fg={markerColor(context)}
+                fg={markerColor(tuiCtx)}
                 selectable={false}
                 wrapMode="none"
                 truncate
@@ -468,11 +468,11 @@ type PanelRow = {
 // The rows the panel lists: the branch facts, a blank separator, then how the
 // poller is running.
 function panelRows(
-  context: Context,
+  tuiCtx: TuiContext,
   source: GitInfoSource,
 ): readonly PanelRow[] {
   const paintedFacts = paintFacts(
-    context,
+    tuiCtx,
     branchFacts(source.name, source.status),
     source.status,
   );
@@ -481,28 +481,28 @@ function panelRows(
     text: paintedFacts[kind].text,
     fg: paintedFacts[kind].fg,
   }));
-  return [...factRows, ...scheduleRows(context, source.schedule)];
+  return [...factRows, ...scheduleRows(tuiCtx, source.schedule)];
 }
 
 // The rows that show how the poller runs, below a blank separator row.
 // An idle poller stays muted, so the line reads quiet until a run starts.
 function scheduleRows(
-  context: Context,
+  tuiCtx: TuiContext,
   schedule: GitSchedule,
 ): readonly PanelRow[] {
-  const muted = context.theme.text.muted;
+  const muted = tuiCtx.theme.text.muted;
   return [
     // Blank row: keeps the poller's state apart from the branch's own facts.
     { label: "", text: "", fg: muted },
     {
       label: "git watcher",
       text: schedule.inFlight ? "running" : "idle",
-      fg: schedule.inFlight ? context.theme.text.base : muted,
+      fg: schedule.inFlight ? tuiCtx.theme.text.base : muted,
     },
     {
       label: "interval",
       text: formatInterval(schedule.interval),
-      fg: context.theme.text.base,
+      fg: tuiCtx.theme.text.base,
     },
     {
       // Shorter label for how long the last poll took.
@@ -511,7 +511,7 @@ function scheduleRows(
         schedule.lastRunMs === undefined
           ? "unknown"
           : formatDuration(schedule.lastRunMs),
-      fg: context.theme.text.base,
+      fg: tuiCtx.theme.text.base,
     },
   ];
 }
@@ -533,7 +533,7 @@ function GitInfoTooltip(props: {
   // merely hovers has nothing to dismiss, since leaving the label closes it.
   readonly onClose?: () => void;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
 
   // Build what the panel draws for the cells its body may use.
   const buildBody = (contentWidth: number): TooltipBody | undefined => {
@@ -541,7 +541,7 @@ function GitInfoTooltip(props: {
     if (source === undefined) {
       return undefined;
     }
-    const rows = panelRows(context, source);
+    const rows = panelRows(tuiCtx, source);
     // The labels are the same on every build, so the column they set stays put
     // while the values under it change.
     const labelWidth = rows.reduce(
@@ -563,13 +563,13 @@ function GitInfoTooltip(props: {
       // reaches the open panel without it being rebuilt.
       renderContent: () => {
         const current = props.source();
-        const drawn = current === undefined ? rows : panelRows(context, current);
+        const drawn = current === undefined ? rows : panelRows(tuiCtx, current);
         return (
           <For each={drawn}>
             {(row) => (
               <box flexDirection="row" gap={TOOLTIP_COLUMN_GAP}>
                 <text
-                  fg={context.theme.text.muted}
+                  fg={tuiCtx.theme.text.muted}
                   selectable={false}
                   wrapMode="none"
                   truncate
@@ -599,7 +599,7 @@ function GitInfoTooltip(props: {
       side="onTop"
       preferredBodyWidth={TOOLTIP_MAX_WIDTH}
       body={buildBody}
-      background={panelBackground(context)}
+      background={panelBackground(tuiCtx)}
       onClose={props.onClose}
     />
   );
@@ -615,32 +615,32 @@ function statusSignature(status: GitStatus | undefined): string {
 
 // The branch glyph's colour: the repository glyph orange, so both git glyphs
 // match.
-function glyphColor(context: Context): ColorInput {
-  return context.theme.hue.orange?.[400] ?? "#ff8700";
+function glyphColor(tuiCtx: TuiContext): ColorInput {
+  return tuiCtx.theme.hue.orange?.[400] ?? "#ff8700";
 }
 
 // The update marker's colour: green, so a finished poll reads as a live tick.
 // The palette only declares a few hues, so a theme without green falls back to
 // the ANSI colour name.
-function markerColor(context: Context): ColorInput {
-  return context.theme.hue.green?.[400] ?? "green";
+function markerColor(tuiCtx: TuiContext): ColorInput {
+  return tuiCtx.theme.hue.green?.[400] ?? "green";
 }
 
 // Fill colour of the branch panel: a step darker than the surfaces it covers,
 // so the panel reads as a card over the composer it opens across.
 // Palette steps are optional at runtime, so a missing one falls back to the
 // panel's own grey instead of leaving the fill undefined.
-function panelBackground(context: Context): ColorInput {
-  return context.theme.hue.gray[700] ?? context.theme.hue.gray[600];
+function panelBackground(tuiCtx: TuiContext): ColorInput {
+  return tuiCtx.theme.hue.gray[700] ?? tuiCtx.theme.hue.gray[600];
 }
 
 // Colour of the working-tree state: warning when the tree is dirty, the default
 // foreground otherwise.
-function treeColor(context: Context, status: GitStatus | undefined): ColorInput {
+function treeColor(tuiCtx: TuiContext, status: GitStatus | undefined): ColorInput {
   if (status?.dirty === true) {
-    return context.theme.text.feedback.warning.base;
+    return tuiCtx.theme.text.feedback.warning.base;
   }
-  return context.theme.text.base;
+  return tuiCtx.theme.text.base;
 }
 
 // One fact ready to draw: the text it shows and the colour it carries.
@@ -658,17 +658,17 @@ type PaintedFacts = Readonly<Record<BranchFactKind, PaintedFact>>;
 // A view with no tree cell of its own borrows the tree colour for the fact that
 // stands in for that state.
 function paintFacts(
-  context: Context,
+  tuiCtx: TuiContext,
   facts: BranchFacts,
   status: GitStatus | undefined,
 ): PaintedFacts {
   return {
-    branch: { text: facts.branch.text, fg: context.theme.text.base },
-    tree: { text: facts.tree.text, fg: treeColor(context, status) },
+    branch: { text: facts.branch.text, fg: tuiCtx.theme.text.base },
+    tree: { text: facts.tree.text, fg: treeColor(tuiCtx, status) },
     ahead: { text: facts.ahead.text, fg: AHEAD_COLOR },
     behind: {
       text: facts.behind.text,
-      fg: context.theme.text.feedback.error.base,
+      fg: tuiCtx.theme.text.feedback.error.base,
     },
   };
 }

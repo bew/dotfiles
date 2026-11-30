@@ -27,7 +27,7 @@
 // file compiles the same whether or not the loader configures it.
 
 import { Plugin, usePlugin } from "@opencode/plugin/tui";
-import type { Context, PanelInput, PanelPresentation, SlotPath } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext, PanelInput, PanelPresentation, SlotPath } from "@opencode/plugin/tui/context";
 import { useTerminalDimensions } from "@opentui/solid";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 
@@ -114,23 +114,23 @@ const PANEL_ROWS: readonly PanelRow[] = ["all", "placement", "dock", "page", "di
 // The composer-top slot renders a horizontal strip instead, to show a custom
 // "bar" layout.
 function SlotWidget(props: { path: SlotPath; note?: string }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   if (props.path === "session.composer.top") {
     return (
       <box flexDirection="row">
-        <text fg={context.theme.hue.accent[400]}>ui-tester:session.composer.top</text>
-        <text fg={context.theme.text.muted}>{"  │  "}</text>
-        <text fg={context.theme.hue.accent[400]}>[tab-a]</text>
-        <text fg={context.theme.text.muted}>{"  "}</text>
-        <text fg={context.theme.hue.accent[400]}>[tab-b]</text>
+        <text fg={tuiCtx.theme.hue.accent[400]}>ui-tester:session.composer.top</text>
+        <text fg={tuiCtx.theme.text.muted}>{"  │  "}</text>
+        <text fg={tuiCtx.theme.hue.accent[400]}>[tab-a]</text>
+        <text fg={tuiCtx.theme.text.muted}>{"  "}</text>
+        <text fg={tuiCtx.theme.hue.accent[400]}>[tab-b]</text>
       </box>
     );
   }
   return (
     <box flexDirection="row">
-      <text fg={context.theme.hue.accent[400]}>ui-tester:{props.path}</text>
+      <text fg={tuiCtx.theme.hue.accent[400]}>ui-tester:{props.path}</text>
       <Show when={props.note}>
-        <text fg={context.theme.text.default}>{` — ${props.note}`}</text>
+        <text fg={tuiCtx.theme.text.default}>{` — ${props.note}`}</text>
       </Show>
     </box>
   );
@@ -215,21 +215,21 @@ function CameraCorners(props: { color: string }) {
 // Body of the plugin-registered route (an own page, not a host tab).
 // With the page shown, its keymap layer is active: q returns home.
 function PageBody() {
-  const context = usePlugin();
-  context.keymap.layer(() => ({
+  const tuiCtx = usePlugin();
+  tuiCtx.keymap.layer(() => ({
     commands: [
       {
         id: "ui-tester.page.home",
         bind: "q",
-        run: () => context.ui.router.navigate({ type: "home" }),
+        run: () => tuiCtx.ui.router.navigate({ type: "home" }),
       },
     ],
   }));
   return (
     <box flexDirection="column">
-      <text fg={context.theme.hue.accent[400]}>ui-tester:page</text>
-      <text fg={context.theme.text.muted}>A plugin-registered route — an own page, not a host tab.</text>
-      <text fg={context.theme.text.muted}>q back home</text>
+      <text fg={tuiCtx.theme.hue.accent[400]}>ui-tester:page</text>
+      <text fg={tuiCtx.theme.text.muted}>A plugin-registered route — an own page, not a host tab.</text>
+      <text fg={tuiCtx.theme.text.muted}>q back home</text>
     </box>
   );
 }
@@ -275,7 +275,7 @@ function rowLabel(props: SettingsPanelProps, row: PanelRow): string {
 // optionally frames itself with corner marks.
 // Keys are handled by the app-slot layer; rows respond to clicks only.
 function SettingsPanel(props: SettingsPanelProps) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   return (
     <box position="relative" width="100%" height="100%" overflow="hidden">
       <Show when={props.corners}>
@@ -294,17 +294,17 @@ function SettingsPanel(props: SettingsPanelProps) {
         alignItems="center"
       >
         <box backgroundColor={props.color} flexDirection="column" alignItems="center" padding={1}>
-          <text fg={context.theme.text.muted}>ui-tester — {props.docked ? "docked" : "floating"}</text>
-          <text fg={context.theme.text.muted}>h/j/k/l move · shift moves 10</text>
-          <text fg={context.theme.text.muted}>↑/↓ or alt+j/alt+k cursor · enter/click toggle</text>
-          <text fg={context.theme.text.muted}>c colour · shift+c centre · d dock</text>
-          <text fg={context.theme.text.muted}>p placement · alt+q disarm</text>
-          <text fg={context.theme.text.muted}>alt+i release · esc hide</text>
+          <text fg={tuiCtx.theme.text.muted}>ui-tester — {props.docked ? "docked" : "floating"}</text>
+          <text fg={tuiCtx.theme.text.muted}>h/j/k/l move · shift moves 10</text>
+          <text fg={tuiCtx.theme.text.muted}>↑/↓ or alt+j/alt+k cursor · enter/click toggle</text>
+          <text fg={tuiCtx.theme.text.muted}>c colour · shift+c centre · d dock</text>
+          <text fg={tuiCtx.theme.text.muted}>p placement · alt+q disarm</text>
+          <text fg={tuiCtx.theme.text.muted}>alt+i release · esc hide</text>
           <text>{" "}</text>
           <For each={PANEL_ROWS}>
             {(row, index) => (
               <text
-                fg={props.cursor === index() ? context.theme.hue.accent[400] : context.theme.text.base}
+                fg={props.cursor === index() ? tuiCtx.theme.hue.accent[400] : tuiCtx.theme.text.base}
                 selectable={false}
                 onMouseDown={() => {
                   props.onCursor(index());
@@ -324,7 +324,7 @@ function SettingsPanel(props: SettingsPanelProps) {
 // Attach a widget to `path` with `placement`; returns the slot's disposer.
 // `note` appends an explanatory message to the widget label.
 function claim(
-  context: Context,
+  tuiCtx: TuiContext,
   path: SlotPath,
   placement: Placement,
   note?: string,
@@ -332,21 +332,21 @@ function claim(
   const render = () => <SlotWidget path={path} note={note} />;
   switch (placement) {
     case "append":
-      return context.ui.slot({ append: path, render });
+      return tuiCtx.ui.slot({ append: path, render });
     case "prepend":
-      return context.ui.slot({ prepend: path, render });
+      return tuiCtx.ui.slot({ prepend: path, render });
     case "before":
-      return context.ui.slot({ before: path, render });
+      return tuiCtx.ui.slot({ before: path, render });
     case "after":
-      return context.ui.slot({ after: path, render });
+      return tuiCtx.ui.slot({ after: path, render });
     case "replace":
-      return context.ui.slot({ replace: path, render });
+      return tuiCtx.ui.slot({ replace: path, render });
   }
 }
 
 export default Plugin.define({
   id: "ui-tester.tui",
-  setup(context) {
+  setup(tuiCtx) {
     // Live plugin state.
     // Widgets: which slots have one and at which placement.
     // Panel: whether the plugin is armed, shown, docked, released, and which
@@ -400,10 +400,10 @@ export default Plugin.define({
         // Downgrade to `before` rather than skip, so the widget still shows and
         // explains why `replace` was refused.
         if (skipReason !== undefined) {
-          widgetDisposers.add(claim(context, path, "before", skipReason));
+          widgetDisposers.add(claim(tuiCtx, path, "before", skipReason));
           continue;
         }
-        widgetDisposers.add(claim(context, path, activePlacement));
+        widgetDisposers.add(claim(tuiCtx, path, activePlacement));
       }
     }
 
@@ -489,7 +489,7 @@ export default Plugin.define({
           toggleDock();
           return;
         case "page":
-          context.ui.router.navigate({ type: "plugin", name: PAGE_NAME });
+          tuiCtx.ui.router.navigate({ type: "plugin", name: PAGE_NAME });
           return;
         case "disarm": {
           const hadWidgets = enabledSlots().size > 0;
@@ -500,7 +500,7 @@ export default Plugin.define({
             ...(wasVisible ? ["panel hidden"] : []),
             ...(hadWidgets ? ["widgets off"] : []),
           ];
-          context.ui.toast.show({
+          tuiCtx.ui.toast.show({
             message: changes.length > 0 ? `ui-tester: disarmed — ${changes.join(", ")}` : "ui-tester: disarmed",
           });
           return;
@@ -518,7 +518,7 @@ export default Plugin.define({
 
     // Register the `/ui-tester` command; runs inside the host's keymap provider.
     function registerCommands() {
-      context.keymap.layer(() => ({
+      tuiCtx.keymap.layer(() => ({
         mode: "global",
         priority: 10,
         commands: [
@@ -547,7 +547,7 @@ export default Plugin.define({
 
       registerCommands();
       routeDisposers.add(
-        context.ui.router.register({ name: PAGE_NAME, render: () => <PageBody /> }),
+        tuiCtx.ui.router.register({ name: PAGE_NAME, render: () => <PageBody /> }),
       );
 
       // Set after a refused dock, so the fallback toast fires once per attempt
@@ -559,18 +559,18 @@ export default Plugin.define({
       // floating surface instead of leaving the panel invisible.
       createEffect(() => {
         if (visible() && docked()) {
-          const opened = context.ui.panel.open(PANEL_NAME, { presentation: panelPresentation() });
+          const opened = tuiCtx.ui.panel.open(PANEL_NAME, { presentation: panelPresentation() });
           if (!opened) {
             if (!dockFallbackNotified) {
               dockFallbackNotified = true;
-              context.ui.toast.show({ message: "ui-tester: docked panel needs a session — staying floating" });
+              tuiCtx.ui.toast.show({ message: "ui-tester: docked panel needs a session — staying floating" });
             }
             setDocked(false);
           }
           return;
         }
         dockFallbackNotified = false;
-        context.ui.panel.close();
+        tuiCtx.ui.panel.close();
       });
 
       // Push an exclusive input mode while the panel is shown, so the prompt
@@ -579,7 +579,7 @@ export default Plugin.define({
         if (!visible() || released()) {
           return;
         }
-        const pop = context.keymap.mode.push(MODE_NAME);
+        const pop = tuiCtx.keymap.mode.push(MODE_NAME);
         onCleanup(pop);
       });
 
@@ -622,7 +622,7 @@ export default Plugin.define({
       // `h`/`j`/`k`/`l` move the settings box on both surfaces: the host panel
       // alone is fixed, so docked moves the box inside it. The cursor uses the
       // arrow keys and `alt+j`/`alt+k`.
-      context.keymap.layer(() => ({
+      tuiCtx.keymap.layer(() => ({
         mode: "global",
         priority: 20,
         commands: [
@@ -653,7 +653,7 @@ export default Plugin.define({
         ],
       }));
 
-      context.keymap.layer(() => ({
+      tuiCtx.keymap.layer(() => ({
         mode: MODE_NAME,
         priority: 20,
         commands: [
@@ -802,7 +802,7 @@ export default Plugin.define({
 
     // Docked surface: the same settings panel, framed by its own corner marks.
     setupDisposers.add(
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "session.panel",
         render: (input: PanelInput) => {
           if (input.name !== PANEL_NAME) {
@@ -829,7 +829,7 @@ export default Plugin.define({
 
     // Armed-but-hidden indicator, so the toggle is discoverable.
     setupDisposers.add(
-      context.ui.slot({
+      tuiCtx.ui.slot({
         append: "prompt.footer.status",
         render: () =>
           armed() && !visible() ? (
@@ -840,7 +840,7 @@ export default Plugin.define({
       }),
     );
 
-    context.ui.slot({ append: "app", render: () => <AppSurface /> });
+    tuiCtx.ui.slot({ append: "app", render: () => <AppSurface /> });
 
     return () => {
       remove();

@@ -18,16 +18,16 @@ type RunningIndicatorProps = {
 
 // The running sweep, drawn only while the session works.
 export function RunningIndicator(props: RunningIndicatorProps) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
 
   // The home composer carries no session, and an idle session is not working.
   const isRunning = () =>
     props.sessionID !== undefined &&
-    context.data.session.status(props.sessionID) === "running";
+    tuiCtx.data.session.status(props.sessionID) === "running";
 
   return (
     <Show when={isRunning()}>
-      <KnightRiderSpinner color={context.theme.hue.accent[400]} />
+      <KnightRiderSpinner color={tuiCtx.theme.hue.accent[400]} />
     </Show>
   );
 }

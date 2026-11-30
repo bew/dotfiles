@@ -13,7 +13,7 @@
 // Each directory is resolved once per alias change-tick, and a new tick drops every cached label.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { Context } from "@opencode/plugin/tui/context";
+import type { Context as TuiContext } from "@opencode/plugin/tui/context";
 import { execFile } from "node:child_process";
 import { watch } from "node:fs";
 import { promisify } from "node:util";
@@ -58,7 +58,7 @@ type PathDisplay = {
 
 // Resolve a directory to the parts the label draws, from the current tick's cache when it already holds that directory.
 type ResolveDisplay = (
-  context: Context,
+  tuiCtx: TuiContext,
   directory: string,
 ) => Promise<PathDisplay>;
 
@@ -82,12 +82,12 @@ export function createDiraliasFooter(): DiraliasFooter {
   // Labels resolved for the current tick, keyed by directory.
   // Promise-valued so a second request for the same directory joins the call already in flight instead of spawning again; a new tick drops every entry.
   const cache = new Map<string, Promise<PathDisplay>>();
-  const resolveDisplay: ResolveDisplay = (context, directory) => {
+  const resolveDisplay: ResolveDisplay = (tuiCtx, directory) => {
     const cached = cache.get(directory);
     if (cached !== undefined) {
       return cached;
     }
-    const pending = resolvePathDisplay(context, directory);
+    const pending = resolvePathDisplay(tuiCtx, directory);
     cache.set(directory, pending);
     return pending;
   };
@@ -179,33 +179,33 @@ async function resolveRepoLocation(
 // Label a directory with its diralias alias, falling back to the host's own
 // abbreviated path when no alias matches.
 async function resolveDirLabel(
-  context: Context,
+  tuiCtx: TuiContext,
   directory: string,
 ): Promise<string> {
   const match = await resolveAliasMatch(directory);
   if (match !== undefined) {
     return formatAliasPath(match);
   }
-  return context.ui.format.path(directory);
+  return tuiCtx.ui.format.path(directory);
 }
 
 // Resolve the parts the path label draws: inside a repository the repository
 // root and the directory's path within it, otherwise the directory's own label.
 async function resolvePathDisplay(
-  context: Context,
+  tuiCtx: TuiContext,
   directory: string,
 ): Promise<PathDisplay> {
   const repo = await resolveRepoLocation(directory);
   if (repo !== undefined) {
     return {
       inRepo: true,
-      baseLabel: await resolveDirLabel(context, repo.root),
+      baseLabel: await resolveDirLabel(tuiCtx, repo.root),
       suffix: repo.suffix,
     };
   }
   return {
     inRepo: false,
-    baseLabel: await resolveDirLabel(context, directory),
+    baseLabel: await resolveDirLabel(tuiCtx, directory),
     suffix: "",
   };
 }
@@ -216,15 +216,15 @@ function DiraliasFooterStatus(props: {
   readonly aliasTick: number;
   readonly resolveDisplay: ResolveDisplay;
 }) {
-  const context = usePlugin();
+  const tuiCtx = usePlugin();
   const [display, setDisplay] = createSignal<PathDisplay | undefined>(undefined);
 
   // Location this footer labels: the session's own, or the app-wide one for the
   // home composer, which has no session.
   const location = () =>
     props.sessionID === undefined
-      ? context.location ?? context.data.location.default()
-      : context.data.session.get(props.sessionID)?.location;
+      ? tuiCtx.location ?? tuiCtx.data.location.default()
+      : tuiCtx.data.session.get(props.sessionID)?.location;
 
   const directory = () => location()?.directory;
 
@@ -235,10 +235,10 @@ function DiraliasFooterStatus(props: {
     current.inRepo ? REPO_GLYPH : FOLDER_GLYPH;
   const glyphColor = (current: PathDisplay) =>
     current.inRepo
-      ? (context.theme.hue.orange?.[400] ?? "#ff8700")
-      : context.theme.text.muted;
+      ? (tuiCtx.theme.hue.orange?.[400] ?? "#ff8700")
+      : tuiCtx.theme.text.muted;
   const nameColor = (current: PathDisplay) =>
-    current.inRepo ? context.theme.text.base : context.theme.text.muted;
+    current.inRepo ? tuiCtx.theme.text.base : tuiCtx.theme.text.muted;
   const suffix = (current: PathDisplay) =>
     current.inRepo && current.suffix !== "" ? `/${current.suffix}` : "";
 
@@ -253,7 +253,7 @@ function DiraliasFooterStatus(props: {
           return;
         }
         let active = true;
-        void props.resolveDisplay(context, dir).then((resolved) => {
+        void props.resolveDisplay(tuiCtx, dir).then((resolved) => {
           if (active) {
             setDisplay(resolved);
           }
@@ -290,7 +290,7 @@ function DiraliasFooterStatus(props: {
           </text>
           <Show when={suffix(current()) !== ""}>
             <text
-              fg={context.theme.text.muted}
+              fg={tuiCtx.theme.text.muted}
               wrapMode="none"
               truncate
               flexShrink={1}
