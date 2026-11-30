@@ -1,9 +1,16 @@
 ---
 name: diff-to-commits
 description: |
-  Load when the /diff-to-commits command triggers.
   Splits a diff into logical commits and drafts each commit message interactively,
   one group at a time.
+
+  Load when asked to split, group, or divide a diff or working tree into separate commits,
+  or when a commit should carry only part of the changes.
+  Also load when the /diff-to-commits command triggers.
+
+  Load before `committer` whenever more than one commit is expected from the current diff:
+  `committer` drafts a single commit and never groups, so a caller must hand it an explicit
+  group scope.
 metadata:
   maintainers: [bew]
 ---

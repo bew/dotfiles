@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Tag the current commit as a release, syncing the local VERSION file.
-# Prompts for a new tag or a semver bump, then creates/updates VERSION and tags.
+# Prompts for a new tag or a semver bump, then creates/updates VERSION file and tags.
 
 import shutil
 import subprocess
@@ -44,9 +44,9 @@ def usage_and_exit(status: int) -> NoReturn:
     """Print usage to stderr and exit with status."""
     print_err("Usage: tag-please")
     print_err("")
-    print_err("Tag a release in the current git repository, syncing VERSION along the way.")
-    print_err("An existing VERSION is updated, a missing one may be created.")
-    print_err("Declining skips VERSION entirely and tags HEAD with no commit.")
+    print_err("Tag a release in the current git repository, syncing VERSION file along the way.")
+    print_err("An existing VERSION file is updated, a missing one may be created.")
+    print_err("Declining skips VERSION file entirely and tags HEAD with no commit.")
     print_err("Must be run from the repository root. Aborts if the worktree is dirty.")
     print_err("The detected last tag must start with `v`.")
     print_err("")
@@ -161,7 +161,7 @@ def prompt_yes_no(question: str, default_yes: bool) -> bool:
 
 
 def read_version() -> str | None:
-    """Return the version recorded in VERSION, or None when the file does not exist."""
+    """Return the version recorded in VERSION file, or None when the file does not exist."""
     if not VERSION_FILE.exists():
         return None
     return VERSION_FILE.read_text().strip()
@@ -173,34 +173,34 @@ def sync_version(new_tag: str) -> None:
     current_version = read_version()
 
     if current_version == version:
-        print_action_line(f"VERSION already at {paint(version, C_TAG)}; nothing to commit")
+        print_action_line(f"VERSION file is already at {paint(version, C_TAG)}; nothing to commit")
         return
 
     if current_version is None:
         should_write = prompt_yes_no(
-            f"Create VERSION with {paint(version, C_TAG)}",
+            f"Create VERSION file with {paint(version, C_TAG)}",
             default_yes=False,
         )
     else:
         should_write = prompt_yes_no(
-            f"Update VERSION {paint(current_version, C_TAG)} to {paint(version, C_TAG)}",
+            f"Update VERSION file from {paint(current_version, C_TAG)} to {paint(version, C_TAG)}",
             default_yes=True,
         )
 
     if not should_write:
-        print_action_line("Skipping VERSION; tagging HEAD directly")
+        print_action_line("Skipping VERSION file; tagging HEAD directly")
         return
 
-    print_action_line(f"Writing VERSION {paint(version, C_TAG)}")
+    print_action_line(f"Writing VERSION file: {paint(version, C_TAG)}")
     VERSION_FILE.write_text(f"{version}\n")
 
-    print_action_line("Staging VERSION")
+    print_action_line("Staging VERSION file")
     run_git(["add", str(VERSION_FILE)])
 
     commit_default = f"misc: release {new_tag}"
     raw_commit = prompt_input(f"Commit message [{paint(commit_default, C_DEFAULT)}]: ")
     commit_msg = raw_commit or commit_default
-    print_action_line("Committing VERSION")
+    print_action_line("Committing VERSION file")
     run_git(["commit", "-m", commit_msg])
 
 

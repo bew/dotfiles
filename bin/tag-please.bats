@@ -56,7 +56,7 @@ function setup_repo_without_version() {
     [[ "$output" == *":: Commits since v1.2.3:"* ]]
 }
 
-@test "defaults: missing VERSION is skipped" {
+@test "defaults: missing VERSION file is skipped" {
     setup_repo_without_version
     run -0 "$SCRIPT_PATH" <<< $'\n\n'
     [[ "$(git tag --list v1.3.0)" == "v1.3.0" ]]
@@ -112,14 +112,14 @@ function setup_repo_without_version() {
     [[ "$(git tag --list v1.2.4)" == "" ]]
 }
 
-@test "cli: accepting VERSION creation writes and commits it" {
+@test "cli: accepting VERSION file creation writes and commits it" {
     setup_repo_without_version
     run -0 "$SCRIPT_PATH" <<< $'\n\ny\n'
     [[ "$(git show HEAD:VERSION)" == "1.3.0" ]]
     [[ -z "$(git status --porcelain)" ]]
 }
 
-@test "cli: declining VERSION update tags HEAD without a commit" {
+@test "cli: declining VERSION file edits updates tags HEAD without a commit" {
     run -0 "$SCRIPT_PATH" <<< $'\n\nn\n'
     [[ "$(git tag --list v1.3.0)" == "v1.3.0" ]]
     [[ "$(cat VERSION)" == "1.2.3" ]]
@@ -154,7 +154,7 @@ function setup_repo_without_version() {
 # ------------------------------------------------------------------------------
 # Tests: edge
 
-@test "edge: VERSION already at the target is not re-committed" {
+@test "edge: VERSION file already at the target is not re-committed" {
     printf '1.3.0\n' > VERSION
     git commit -qam "bump VERSION"
     run -0 "$SCRIPT_PATH" <<< 'v1.3.0'
@@ -169,15 +169,15 @@ function setup_repo_without_version() {
 @test "integration: action log lines use the → prefix" {
     run -0 "$SCRIPT_PATH" <<< $'\n\n'
     [[ "$output" == *":: Releasing as v1.3.0"* ]]
-    [[ "$output" == *"→ Writing VERSION 1.3.0"* ]]
-    [[ "$output" == *"→ Staging VERSION"* ]]
-    [[ "$output" == *"→ Committing VERSION"* ]]
+    [[ "$output" == *"→ Writing VERSION file: 1.3.0"* ]]
+    [[ "$output" == *"→ Staging VERSION file"* ]]
+    [[ "$output" == *"→ Committing VERSION file"* ]]
     [[ "$output" == *"→ Tagging v1.3.0"* ]]
 }
 
-@test "integration: skipped VERSION logs the skip action" {
+@test "integration: skipped VERSION file logs the skip action" {
     run -0 "$SCRIPT_PATH" <<< $'\n\nn\n'
-    [[ "$output" == *"→ Skipping VERSION; tagging HEAD directly"* ]]
+    [[ "$output" == *"→ Skipping VERSION file; tagging HEAD directly"* ]]
 }
 
 @test "integration: tag points at the release commit" {
@@ -185,7 +185,7 @@ function setup_repo_without_version() {
     [[ "$(git rev-parse v1.3.0)" == "$(git rev-parse HEAD)" ]]
 }
 
-@test "integration: VERSION is committed in the release commit" {
+@test "integration: VERSION file is committed in the release commit" {
     run -0 "$SCRIPT_PATH" <<< $'\n\n'
     [[ "$(git show HEAD:VERSION)" == "1.3.0" ]]
     [[ -z "$(git status --porcelain)" ]]

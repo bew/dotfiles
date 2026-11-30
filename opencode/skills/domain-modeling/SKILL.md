@@ -46,6 +46,8 @@ If they say different words, quote both and ask which one wins.
 Put the other in `_Avoid_`.
 Merging and splitting are the only things that produce an `_Avoid_` line.
 When nothing yet says the dropped word, ask whether it belongs there anyway.
+When neither word can be dropped, because both are the accepted spelling of one thing, they share
+one entry instead (see *The glossary*).
 
 ### Stress the relationship with a scenario
 
@@ -126,6 +128,10 @@ _Avoid_: Purchase, Transaction
   Omit it when no code names the term.
 - One or two sentences per entry.
   Say what the thing is; where the term carries invariants, name the states that must never exist.
+- Two terms may share one entry when they name one thing so closely that separate definitions would
+  restate each other, both bolded before the colon: `**Spacetree**, **Spacetree root**: …`.
+  Neither word is retired, so neither belongs in `_Avoid_`, and the entry's `_Code_` and `_Avoid_`
+  lines cover both.
 - Domain terms only.
   Timeouts, retries, and error types are general programming, not this project's language.
 - An `_Avoid_` line only where a wrong word is already in circulation.
