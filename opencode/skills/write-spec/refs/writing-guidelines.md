@@ -2,13 +2,17 @@
 
 ## Prose style
 
-- Use wrapped semantic line breaks: each sentence starts on its own line.
-  Long sentences may wrap, but next sentence always starts on a new line.
+- Use semantic line breaks without wrapping: one sentence per line, never breaking a sentence
+  across two lines.
+- One sentence per line: do not chain multiple sentences on a single line.
+- Keep every sentence short enough to fit one line — a soft editorial cap around 300
+  characters, not mechanically enforced.
+  Prefer splitting an over-long sentence over letting it wrap.
 - Keep sentences direct and relatively short — prefer clarity over verbosity.
 - Break prose into paragraphs by logical grouping to ease reading by human.
   Start a new paragraph when the topic or sub-point shifts.
   Never stack a long run of sentences into one unbroken block — big paragraphs are prohibited.
-- Introduction: full prose, no compression.
+- Introduction: terse prose, no compression, no padding.
 - Terminology & Key Concepts (if present): follows general prose rules above.
   Should read well — bullets and concise phrasing are allowed but not the default.
 - Other sections: terse, imperative, concrete.

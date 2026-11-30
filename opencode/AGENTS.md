@@ -238,11 +238,13 @@ Applies in Markdown, but also in other places like code comments, commit message
 
 Applies to every message to the user — including (relayed) reports, lists, reviews, and summaries.
 
-- [IMPORTANT] **Use semantic line breaks**: Every sentence must start on its own line within the
-  current paragraph, bullet, or list item.
-- Do not chain multiple sentences on a single line unless they fit the remaining line width without
-  wrapping.
-- This check is mandatory for long structured output, where the rule is most often dropped.
+- [IMPORTANT] **Use semantic line breaks without wrapping**: Every sentence starts on its own line
+  and runs to the end of that line — never break a sentence across lines.
+- One sentence per line: do not chain multiple sentences on a single line.
+- Keep every sentence short enough to fit one line — a soft editorial cap around 300 characters, not mechanically enforced.
+  Prefer splitting an over-long sentence over letting it wrap.
+- This applies to every paragraph, bullet, or list item, and is mandatory for long structured
+  output.
 
 - Group prose into paragraphs by logical grouping to ease reading by human.
   Start a new paragraph when the topic or sub-point shifts.

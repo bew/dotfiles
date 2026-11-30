@@ -56,7 +56,7 @@ Flag each omission explicitly (name section + reason).
 Exception: Terminology & Key Concepts (section 2) is omitted by default.
 The "Global Open Questions" tracks whether it is needed — see <./terminology-and-key-concepts.md>.
 
-1. **Introduction** — context, motivation, use-cases, inspirations (full prose, no compression)
+1. **Introduction** — context, motivation, use-cases, inspirations (terse prose)
 2. **Terminology & Key Concepts** (optional — resolved via Global Open Questions).
    See <./terminology-and-key-concepts.md> for entry format and guidance.
 3. **Naming & IDs** — if system has named/anonymous things, show patterns here
