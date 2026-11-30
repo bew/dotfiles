@@ -14,7 +14,7 @@ best-effort rather than a stable contract.
 Each widget owns one topic and has a README of its own; `tui.tsx` composes them into the host slots.
 
 - [`diralias footer`](./tui-widgets/diralias/README.md) — labels the current directory as its diralias alias, split at the repository root, falling back to the host's path.
-- [`git-branch label`](./tui-widgets/git-branch.README.md) — shows the git branch of the current directory, with ahead and behind markers and a dirty colouring.
+- [`git info label`](./tui-widgets/git-info.README.md) — shows the git branch of the current directory, with ahead and behind markers and a dirty colouring.
 - [`session stats`](./tui-widgets/session-stats/README.md) — counts turns and tools for the session and for the model's active context, with a click-to-open breakdown.
 - [`running indicator`](./tui-widgets/running-indicator.README.md) — the sweep the footer draws while a session runs.
 

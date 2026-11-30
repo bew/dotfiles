@@ -20,7 +20,7 @@
 import { Plugin } from "@opencode/plugin/tui";
 import type { Context } from "@opencode/plugin/tui/context";
 import { createDiraliasFooter } from "./tui-widgets/diralias/widget";
-import { createGitBranch } from "./tui-widgets/git-branch";
+import { createGitInfo } from "./tui-widgets/git-info";
 import { RunningIndicator } from "./tui-widgets/running-indicator";
 import { createSessionStats } from "./tui-widgets/session-stats/widget";
 
@@ -29,13 +29,13 @@ export default Plugin.define({
   setup(context: Context) {
     // Replaces the footer's left region — the location label and the running
     // indicator — with the running sweep, a diralias-aware path label, and a
-    // git-branch label.
+    // git info label.
     // The shared prompt composer renders this slot both in a session and on the
     // home screen, so one claim covers the prompt and home footers.
     // `home.footer.status` is a different region — the home screen's health and
     // version row — not the composer footer.
     const diraliasFooter = createDiraliasFooter();
-    const branchLabel = createGitBranch(context);
+    const gitInfo = createGitInfo(context);
     const sessionStats = createSessionStats(context);
 
     const disposeSlots = [
@@ -52,7 +52,7 @@ export default Plugin.define({
           >
             <RunningIndicator sessionID={input.sessionID} />
             {diraliasFooter.render(input.sessionID)}
-            {branchLabel.render(input.sessionID)}
+            {gitInfo.render(input.sessionID)}
           </box>
         ),
       }),
@@ -72,7 +72,7 @@ export default Plugin.define({
     return () => {
       disposeSlots.forEach((dispose) => dispose());
       diraliasFooter.dispose();
-      branchLabel.dispose();
+      gitInfo.dispose();
       sessionStats.dispose();
     };
   },

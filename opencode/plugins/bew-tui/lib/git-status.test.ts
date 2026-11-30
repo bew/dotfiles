@@ -1,7 +1,11 @@
 // Tests for the git-status helpers.
 
 import { describe, expect, test } from "bun:test";
-import { formatBranchParts, parseGitStatus } from "./git-status";
+import {
+  branchFacts,
+  parseGitStatus,
+  showsDivergence,
+} from "./git-status";
 
 // A clean, in-sync branch: porcelain v2 lists no path lines for unchanged files.
 const CLEAN_IN_SYNC = [
@@ -57,35 +61,45 @@ describe("parseGitStatus", () => {
   });
 });
 
-describe("formatBranchParts", () => {
-  test("separates the branch glyph from the name", () => {
-    expect(formatBranchParts("main", undefined)).toEqual({
-      glyph: "\u{f418}",
-      name: "main",
-      ahead: "",
-      behind: "",
+describe("branchFacts", () => {
+  test("states the branch, tree, ahead, and behind the label shows", () => {
+    expect(branchFacts("main", { dirty: true, ahead: 2, behind: 0 })).toEqual({
+      branch: { text: "main" },
+      tree: { text: "modified" },
+      ahead: { text: "\u{2191}2", count: 2 },
+      behind: { text: "\u{2193}0", count: 0 },
     });
   });
 
-  test("separates the divergence counts", () => {
-    expect(
-      formatBranchParts("main", { dirty: false, ahead: 1, behind: 2 }),
-    ).toEqual({
-      glyph: "\u{f418}",
-      name: "main",
-      ahead: "\u{2191}1",
-      behind: "\u{2193}2",
-    });
+  test("words a clean tree as clean", () => {
+    const facts = branchFacts("main", { dirty: false, ahead: 0, behind: 3 });
+    expect(facts.tree.text).toBe("clean");
   });
 
-  test("omits a zero count", () => {
-    expect(
-      formatBranchParts("main", { dirty: true, ahead: 0, behind: 1 }),
-    ).toEqual({
-      glyph: "\u{f418}",
-      name: "main",
-      ahead: "",
-      behind: "\u{2193}1",
+  test("reports the unresolved facts as unknown", () => {
+    // A failed or timed-out `git status` leaves no status behind.
+    expect(branchFacts("main", undefined)).toEqual({
+      branch: { text: "main" },
+      tree: { text: "unknown" },
+      ahead: { text: "unknown", count: undefined },
+      behind: { text: "unknown", count: undefined },
     });
+  });
+});
+
+describe("showsDivergence", () => {
+  test("shows a divergence with commits", () => {
+    const facts = branchFacts("main", { dirty: true, ahead: 2, behind: 0 });
+    expect(showsDivergence(facts.ahead)).toBe(true);
+  });
+
+  test("hides a divergence with no commits", () => {
+    const facts = branchFacts("main", { dirty: false, ahead: 0, behind: 0 });
+    expect(showsDivergence(facts.ahead)).toBe(false);
+  });
+
+  test("hides a divergence with no status", () => {
+    const facts = branchFacts("main", undefined);
+    expect(showsDivergence(facts.behind)).toBe(false);
   });
 });

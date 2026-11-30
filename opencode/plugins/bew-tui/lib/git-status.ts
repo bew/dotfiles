@@ -1,11 +1,12 @@
-// Git-status parsing and branch-label formatting for the git-branch label.
+// Git-status parsing and branch facts for the git info label.
 //
-// Turns the porcelain v2 output of `git status --branch` into the signals the
-// footer reflects, and lays out the branch glyph, name, and divergence.
+// Turns the porcelain v2 output of `git status --branch` into the status the
+// footer reflects, and states that status as the facts the footer draws and its
+// hover tooltip lists.
 // Kept free of OpenCode and OpenTUI types, so it stays unit-testable.
 
 // Git-branch glyph; Nerd Font `nf-oct-git_branch`.
-const BRANCH_GLYPH = "\u{f418}";
+export const BRANCH_GLYPH = "\u{f418}";
 // Commit-ahead marker, prefixed to the ahead count.
 const AHEAD_GLYPH = "\u{2191}";
 // Commit-behind marker, prefixed to the behind count.
@@ -17,6 +18,9 @@ const BRANCH_AB_PREFIX = "# branch.ab ";
 // changed path.
 const HEADER_PREFIX = "#";
 
+// Value the branch tooltip prints for a fact it could not resolve.
+const UNKNOWN_FACT = "unknown";
+
 // Git status of the labelled repository, as the footer reflects it.
 export type GitStatus = {
   // Whether the index or working tree has changes, including untracked files.
@@ -27,16 +31,16 @@ export type GitStatus = {
   readonly behind: number;
 };
 
-// The branch label split into the parts the footer colours separately.
-export type BranchParts = {
-  // The branch glyph.
-  readonly glyph: string;
-  // The branch name.
-  readonly name: string;
-  // The ahead marker and count, e.g. `↑1`, or empty when in sync or unknown.
-  readonly ahead: string;
-  // The behind marker and count, e.g. `↓2`, or empty when in sync or unknown.
-  readonly behind: string;
+// Kind of fact the branch label shows; also the field its facts are keyed by.
+export type BranchFactKind = "branch" | "tree" | "ahead" | "behind";
+
+// One fact about the labelled branch: what it reads, and the commits it counts.
+export type BranchFact = {
+  // What the fact reads; the footer shows it label-less.
+  readonly text: string;
+  // Commits the fact counts, for the divergence the footer hides at zero.
+  // Absent on the facts that count nothing.
+  readonly count?: number;
 };
 
 // Parse the porcelain v2 output of `git status --branch` into a status.
@@ -67,21 +71,57 @@ export function parseGitStatus(output: string): GitStatus {
   return { dirty, ahead, behind };
 }
 
-// Split the branch display into parts the footer colours separately.
-// A missing status leaves both divergence parts empty, so a caller renders the
-// label alone.
-// The parts carry no separator; the footer row gap spaces them.
-export function formatBranchParts(
+// The facts the branch label reflects, in the order every view draws them.
+export const BRANCH_FACT_ORDER = [
+  "branch",
+  "tree",
+  "ahead",
+  "behind",
+] as const satisfies readonly BranchFactKind[];
+
+// The facts a branch states, one field per fact.
+export type BranchFacts = Readonly<Record<BranchFactKind, BranchFact>>;
+
+// The facts the branch label reflects: the branch, its working-tree state, and
+// its divergence.
+// Everything the footer draws and everything its tooltip lists comes from this
+// one object, so the two never word a fact differently.
+// An unresolved status reads `unknown`, so a failed `git status` stays visible.
+export function branchFacts(
   name: string,
   status: GitStatus | undefined,
-): BranchParts {
-  const ahead =
-    status !== undefined && status.ahead > 0
-      ? `${AHEAD_GLYPH}${status.ahead}`
-      : "";
-  const behind =
-    status !== undefined && status.behind > 0
-      ? `${BEHIND_GLYPH}${status.behind}`
-      : "";
-  return { glyph: BRANCH_GLYPH, name, ahead, behind };
+): BranchFacts {
+  return {
+    branch: { text: name },
+    tree: { text: treeText(status) },
+    ahead: {
+      text: divergenceText(AHEAD_GLYPH, status?.ahead),
+      count: status?.ahead,
+    },
+    behind: {
+      text: divergenceText(BEHIND_GLYPH, status?.behind),
+      count: status?.behind,
+    },
+  };
+}
+
+// Whether a divergence fact has commits to report.
+// The footer hides a divergence at zero, whereas the tooltip lists it with its
+// count so the pair always reads the same way.
+export function showsDivergence(fact: BranchFact): boolean {
+  return fact.count !== undefined && fact.count > 0;
+}
+
+// Working-tree state as the label words it.
+function treeText(status: GitStatus | undefined): string {
+  if (status === undefined) {
+    return UNKNOWN_FACT;
+  }
+  return status.dirty ? "modified" : "clean";
+}
+
+// Divergence fact text: its marker and count, or `unknown` while no status
+// resolved.
+function divergenceText(glyph: string, count: number | undefined): string {
+  return count === undefined ? UNKNOWN_FACT : `${glyph}${count}`;
 }

@@ -4,7 +4,7 @@
 The reusable overlay panel that places a themed tooltip beside an anchor.
 It knows nothing about its content: a widget hands it a builder that packs rows for the cells the panel can offer.
 It also ships the state a hover or click driven panel needs, so callers spread handlers instead of reimplementing them.
-Only the session-stats widget and the git-branch label use it today.
+Only the session-stats widget and the git info label use it today.
 
 ## Responsibilities
 - The panel component: caps, an optional title band with an optional close control, and a scrolling body.
