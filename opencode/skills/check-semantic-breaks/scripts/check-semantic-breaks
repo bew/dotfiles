@@ -42,9 +42,10 @@ ELISION = "……"
 # The lookbehind skips the trailing period of an ellipsis.
 BOUNDARY_RE = re.compile(r"(?<!\.)([.!?])([ \t]+)(?=\S)")
 
-# A period that opens an ordered-list item, e.g. the one in "1. Foo" or the
-# bolded "**1. Foo**".
-LIST_MARKER_RE = re.compile(r"[ \t]*(?:\*\*)?\d+")
+# A period that closes a numbering marker rather than a sentence: an
+# ordered-list item ("1. Foo", "**1. Foo**") or a numbered ATX header
+# ("## 3. Foo", "### **12. Foo**").
+NUMBERING_RE = re.compile(r"[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?\d+")
 
 # The token ending just before a sentence mark: letters with internal periods, e.g. "e.g".
 TOKEN_RE = re.compile(r"[A-Za-z]+(?:\.[A-Za-z]+)*$")
@@ -131,8 +132,9 @@ def find_boundaries(line: str) -> list[int]:
     """
     Return the index where each offending second sentence begins on line.
 
-    A candidate mark is skipped when it opens an ordered-list item ("1. Foo"
-    or "**1. Foo**") or ends a known abbreviation ("etc. Foo").
+    A candidate mark is skipped when it closes a numbering marker — an
+    ordered-list item ("1. Foo", "**1. Foo**") or a numbered ATX header
+    ("## 3. Foo") — or ends a known abbreviation ("etc. Foo").
     A boundary is left alone only when the whole line fits within MAX_LINE_WIDTH
     and the sentence after it is short enough to share the line; every other one
     is returned, so a line packing several long sentences reports each of them.
@@ -142,7 +144,7 @@ def find_boundaries(line: str) -> list[int]:
     boundaries: list[int] = []
     for index, match in enumerate(matches):
         before_mark = line[: match.start()]
-        if LIST_MARKER_RE.fullmatch(before_mark):
+        if NUMBERING_RE.fullmatch(before_mark):
             continue
         if is_abbreviation(before_mark):
             continue

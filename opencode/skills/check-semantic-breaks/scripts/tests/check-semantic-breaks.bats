@@ -177,6 +177,16 @@ function setup() {
     [[ "$output" == *"gate. ┃It now refuses"* ]]
 }
 
+@test "edge: ignores a numbered header marker" {
+    run -0 "$SCRIPT_PATH" - <<< $'## 3. Tighten the ship gate so it refuses everything.\n'
+    [[ "$output" == *"(OK)"* ]]
+}
+
+@test "edge: still flags a second sentence inside a numbered header" {
+    run -1 "$SCRIPT_PATH" - <<< $'## 3. Tighten the gate. It now refuses to run entirely.\n'
+    [[ "$output" == *"gate. ┃It now refuses"* ]]
+}
+
 @test "edge: ignores a trailing abbreviation" {
     run -0 "$SCRIPT_PATH" - <<< $'Add approx. items here so the list stays tidy.\n'
     [[ "$output" == *"(OK)"* ]]
