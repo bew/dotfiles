@@ -12,6 +12,8 @@ in {
       nix-diff-drv = "${lib.getExe stable.nix-diff}";
     })
     stable.nixfmt # a standard Nix formatter
-    stable.nix-output-monitor # great build tracking ✨
+
+    # latest necessary to fix <https://github.com/maralorn/nix-output-monitor/issues/320>
+    bleedingedge.nix-output-monitor # great build tracking ✨
   ];
 }
