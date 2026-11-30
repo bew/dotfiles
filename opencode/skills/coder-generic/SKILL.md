@@ -55,7 +55,10 @@ All extend the rules below.
   and no lines that contain only whitespace.
 - Never install or declare a package you chose yourself (from a skill, or as a recommended choice),
   or silently substitute a stdlib/hand-rolled alternative for a recommended one, without asking the
-  user first; packages the user named explicitly for this task needs no confirmation.
+  user first.
+  The no-confirmation case is per package: the user's own request for this task must name that
+  package.
+  A package a skill lists or recommends is one you chose, so ask before adding it.
 - Validate unknown input once, at the boundary that owns it.
   Pass typed values inward instead of re-checking what a schema, constructor, or internal type
   already guarantees.

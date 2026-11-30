@@ -54,6 +54,8 @@ If working on **script code**: read <./script-rules.md>.
   additions unless the exact version pin matters.
 - Common, well-known dependencies (`tokio`, `serde`, `clap`, `anyhow`) go first in the
   `[dependencies]` section, with no comment.
+  This list never grants permission to add one: it only marks an already-agreed entry as needing
+  no explanation (see `coder-generic`'s package rule).
 - Non-obvious dependencies — those specific to the project's domain, or with a less
   self-explanatory purpose — need a comment on the same line explaining why they are needed.
 - When a dependency requires non-default features, a version pin with `=`, or a specific
