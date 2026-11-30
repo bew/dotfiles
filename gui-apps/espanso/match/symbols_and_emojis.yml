@@ -145,6 +145,9 @@ matches:
   - trigger: "!-!" # semantic-rich separator
     replace: '—'
 
+  - trigger: "!.!" # unicode dot
+    replace: '·'
+
   - trigger: "!>!" # 1-token arrow/implication
     replace: '→'
 
