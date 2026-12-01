@@ -36,6 +36,7 @@ local full_config = mytable.merge_all(
   require"cfg_keys",
   require"cfg_mouse",
   require"cfg_hyperlink_rules",
+  require"cfg_quickselect_patterns",
   {} -- so the last table can have an ending comma for git diffs :)
 )
 
