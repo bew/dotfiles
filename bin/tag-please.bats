@@ -133,14 +133,24 @@ function setup_repo_without_version() {
     [[ "$(cat VERSION)" == "1.2.3" ]]
 }
 
+@test "cli: continuing past a dirty worktree tags HEAD and leaves it dirty" {
+    touch dirtyfile
+    run -0 "$SCRIPT_PATH" <<< $'y\nm\n\n\n'
+    [[ "$(git tag --list v1.3.0)" == "v1.3.0" ]]
+    [[ "$(git show HEAD:VERSION)" == "1.3.0" ]]
+    [[ "$(git status --porcelain)" == "?? dirtyfile" ]]
+}
+
 # ------------------------------------------------------------------------------
 # Tests: error
 
-@test "error: dirty worktree aborts" {
+@test "error: dirty worktree declined by default aborts" {
     touch dirtyfile
-    run -1 --separate-stderr "$SCRIPT_PATH" <<< $'m\n\n'
+    run -1 --separate-stderr "$SCRIPT_PATH" <<< $'\n'
     [[ "$(git tag --list | wc -l | tr -d ' ')" == "1" ]]
-    [[ "$stderr" == *"ERROR"* ]]
+    [[ "$stderr" == *"WARNING: git worktree is dirty"* ]]
+    [[ "$stderr" == *"dirtyfile"* ]]
+    [[ "$stderr" == *"Aborting."* ]]
 }
 
 @test "error: last tag not starting with v aborts" {

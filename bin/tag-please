@@ -47,7 +47,7 @@ def usage_and_exit(status: int) -> NoReturn:
     print_err("Tag a release in the current git repository, syncing VERSION file along the way.")
     print_err("An existing VERSION file is updated, a missing one may be created.")
     print_err("Declining skips VERSION file entirely and tags HEAD with no commit.")
-    print_err("Must be run from the repository root. Aborts if the worktree is dirty.")
+    print_err("Must be run from the repository root. Prompts when the worktree is dirty.")
     print_err("The detected last tag must start with `v`.")
     print_err("")
     print_err("Prompts for a new tag, or a bump keyword:")
@@ -223,14 +223,16 @@ def main() -> bool:
 
     print(f"Last tag: {paint(last_tag, C_TAG)}")
 
-    porcelain = capture_git(["status", "--porcelain"])
-    if porcelain.strip():
+    porcelain = capture_git(["status", "--porcelain"]).strip()
+    # Unrelated dirty changes would leak into the release commit, so ask before proceeding.
+    if porcelain:
         print_err("")
-        print_err(paint("!! ERROR: git worktree is dirty.", C_ERROR))
-        print_err(porcelain.strip())
+        warn("git worktree is dirty")
+        print_err(porcelain)
         print_err("")
-        print_err("Aborting.")
-        return False
+        if not prompt_yes_no("Continue with a dirty worktree", default_yes=False):
+            print_err("Aborting.")
+            return False
 
     if had_tag:
         print_section_line(f"Commits since {paint(last_tag, C_TAG)}:")
