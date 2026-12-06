@@ -13,6 +13,7 @@ import {
   formatTrackResult,
   intentAdd,
   isGitIgnored,
+  isGitRepo,
   isSecret,
   trackNewPath,
 } from "./git-tracker";
@@ -99,6 +100,16 @@ describe("isGitIgnored", () => {
   });
 });
 
+describe("isGitRepo", () => {
+  test("detects a work-tree directory", async () => {
+    expect(await isGitRepo(repo)).toBe(true);
+  });
+
+  test("returns false outside a repository", async () => {
+    expect(await isGitRepo(nonRepo)).toBe(false);
+  });
+});
+
 describe("intentAdd", () => {
   test("tracks a new file in a repo", async () => {
     const file = path.join(repo, "top.md");
@@ -124,6 +135,13 @@ describe("trackNewPath", () => {
 
   test("delegates ordinary paths to intentAdd", async () => {
     expect(await trackNewPath(path.join(repo, "sub", "deep", "f.md"))).toEqual({ status: "tracked" });
+  });
+
+  test("skips paths outside a git repository", async () => {
+    expect(await trackNewPath(path.join(nonRepo, "loose.md"))).toEqual({
+      status: "skipped",
+      reason: "not-a-git-repo",
+    });
   });
 });
 

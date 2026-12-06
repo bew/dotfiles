@@ -126,7 +126,6 @@ flowchart LR
   subgraph misc[Misc]
     sk_handoff["<b>§ handoff</b><br/><i>NoAutoload, HasVariants</i>"]
     sk_work_capture["<b>§ work-capture</b>"]
-    sk_git_track_skill["<b>§ git-track-new-file</b>"]
     tool_git_track["<b>(tool) git-track-new-file</b>"]
     sk_github_issue["<b>§ write-github-issue</b><br/><i>NoAutoload</i>"]
     sk_draft_gh["<b>§ draft-github-issue-pr</b><br/><i>MultiPhase</i>"]
@@ -143,7 +142,6 @@ flowchart LR
     cmd_task_follow["<b>/ task-follow-from-session</b><br/><i>Trigger</i>"]
     sk_readme_editor["<b>§ package-readme-editor</b><br/><i>HasScript</i>"]
     sk_verify_claims["<b>§ verify-claims</b>"]
-    sk_git_track_skill -->|uses| tool_git_track
     sk_github_issue -->|needs| sk_bew_comm_style
     sk_draft_gh -->|needs| sk_bew_comm_style
     sk_draft_gh -->|uses| ag_explore_diff
@@ -334,7 +332,6 @@ flowchart LR
 - Skill [`agent-blocker`](./skills/agent-blocker/) (*Meta*) — Load on environment/runtime hard errors (missing command, version mismatch, permission/auth failure, unreachable network, independently broken tests, failed tool/subagent launch).
 - Skill [`agent-stuck`](./skills/agent-stuck/) (*Meta*) — Load when a human decision or strategy change is needed; track consecutive identical failures, load at the third.
 - Skill [`gh-read-file`](./skills/gh-read-file/) — Read one explicitly referenced file from GitHub via the authenticated `gh` CLI.
-- Skill [`git-track-new-file`](./skills/git-track-new-file/) — Load right after creating a file/dir so the `git_track_new_file` tool git-tracks it; companion to the local `git-track-new-file` tool.
 - Skill [`incremental-write`](./skills/incremental-write/) — Write structured files incrementally: skeleton first, then targeted edits per section.
 - Skill [`karpathy-guidelines`](./skills/karpathy-guidelines/) — Behavioral guidelines to avoid overcomplication, keep changes surgical, surface assumptions.
 - Skill [`read-man-page`](./skills/read-man-page/) (*HasScript*) — Token-efficient incremental man page reading via its `manq` script.
@@ -352,8 +349,6 @@ flowchart LR
 ## Tools & Plugins
 
 - Tool [`git-track-new-file`](./plugins/git-track-new-file/) — Local plugin registering the `git_track_new_file` tool; runs `git add -N` on new files/dirs, skipping gitignored paths, secrets, and `/tmp`.
-
-  Companion skill `git-track-new-file` tells the agent when to call it.
 
 - Tool [`ui-tester`](./plugins/ui-tester/) — Local TUI playground plugin; `/ui-tester` arms it and shows a settings panel that toggles a bright debug widget into every published UI slot.
 

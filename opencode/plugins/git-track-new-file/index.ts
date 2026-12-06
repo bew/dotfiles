@@ -7,10 +7,13 @@
 // An explicit tool keeps the agent in control: it calls the tool, the tool
 // runs silently, and control returns immediately.
 //
-// The companion skill (`skills/git-track-new-file/`) tells the agent when to
-// call this tool.
+// The tool is a direct tool, not a Code Mode one: a single side-effecting
+// action is clearer as a plain call, and its full description then stays in
+// every request. That description carries the trigger rules the agent follows.
 
 import { Plugin } from "@opencode/plugin";
+import dedent from "dedent";
+import type { ToolContext } from "@opencode/plugin/promise/tool";
 import { formatRepoPath, formatTrackResult, trackNewPath } from "./git-tracker";
 
 export default Plugin.define({
@@ -19,10 +22,15 @@ export default Plugin.define({
     await ctx.tool.transform((editor) => {
       editor.add({
         name: "git_track_new_file",
-        description:
-          "Call this on a newly created file or directory to git-track it for the user (runs `git add -N`). "
-          + "Gitignored paths, secrets, and /tmp are skipped automatically. "
-          + "See the `git-track-new-file` skill for when to call this and which paths to skip.",
+        description: dedent`
+          Call on a newly created file or directory to git-track it ('git add -N').
+          Triggers: 'write', 'cp'/'cp -r', 'mv' into a new path, 'curl -o'/'wget -O',
+          'mkdir' (via '.gitkeep'), 'tar'/'unzip' (top-level dir).
+          Pass absolute paths, new paths only; for renames, every affected new path.
+          Skip silently outside a git repo, and for HANDOFF-*/TASK-*/IDEA-*/BUG-* artefacts.
+          Gitignored paths, secrets, and /tmp are skipped automatically.
+          Non-blocking: continue without waiting on the result.
+        `,
         input: {
           type: "object",
           properties: {
@@ -32,10 +40,12 @@ export default Plugin.define({
           additionalProperties: false,
         },
         output: { type: "string", description: "One-line tracking status" },
-        options: { codemode: true },
-        async execute(input: { path: string }) {
+        options: {
+          codemode: false,
+        },
+        async execute(input: { path: string }, context: ToolContext) {
           const [result, displayPath] = await Promise.all([
-            trackNewPath(input.path),
+            trackNewPath(input.path, context.signal),
             formatRepoPath(input.path),
           ]);
           return { output: formatTrackResult(displayPath, result) };

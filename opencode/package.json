@@ -5,7 +5,8 @@
   "dependencies": {
     "@opencode/plugin": "2.4.*",
     "@opentui/core": "0.9.*",
-    "@opentui/solid": "0.9.*"
+    "@opentui/solid": "0.9.*",
+    "dedent": "^1.7.2"
   },
   "//": [
     "Keep the versions in sync with the installed OpenCode host, so the types are correct!",

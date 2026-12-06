@@ -17,21 +17,24 @@ runs silently, and control returns immediately.
 ## What it does
 
 Exposes a `git_track_new_file` tool that registers newly created files with git.
-The companion skill (`skills/git-track-new-file/`) tells the agent when to invoke it and which paths to skip.
+The tool is a direct tool (not a Code Mode one), and its full description carries the
+trigger rules the agent follows (which paths to track and which to skip).
 
 The result is a one-line status — `tracked`, `skipped (<reason>)`, or `failed (<git error>)` —
 with the path rendered as `<repo>/<path-relative-to-repo-root>`.
 
-The tool is registered with `options.codemode`, so it also appears in the Code
-Mode catalog.
+The tool honors the call's abort signal: a user stop kills the in-flight git
+process and reports `skipped (aborted)`.
 
 ## Skip rules
 
 Mechanical skips — files are silently skipped when:
 - Path matches a secret pattern: `/tmp/`, `.env*`, `*.key`, `*.pem`, `*.secret`, `*.p12`, `*.pfx`
+- The path is outside a git work tree (checked via `git rev-parse --is-inside-work-tree`)
 - File would be ignored by git (checked via `git check-ignore -q`)
 
-Agent-judgment skips live in the companion skill, which is the single source for paths the agent should not track.
+Agent-judgment skips (HANDOFF-*/TASK-*/IDEA-*/BUG-* artefacts) live in the tool's
+description, the single source for paths the agent should not track.
 They are not enforced in code; `.gitignore` remains the mechanical backstop.
 
 ## Repo discovery / cwd
