@@ -6,7 +6,7 @@ description: |
   This agent explores a diff without polluting the parent context with a tons of tokens.
 
   Trigger on requests involving a diff — exploration, summarizing, reviewing, splitting,
-  understanding, … → Route through this agent.
+  understanding, … → Route through this agent for the 'diff exploration' step
   Avoid running `git diff` directly.
 
   Caller provides:
@@ -15,6 +15,8 @@ description: |
   - working directory (absolute path)
   - purpose (e.g. "commit message drafting", "code review")
   - optionally: which fields to extract per concern (e.g. "include user-facing impact, skip risks")
+
+  (NOTE: the agent cannot do an actual review due to limited shell access: only use it for diff-related information gathering, not for the full work)
 mode: subagent # isolated context!
 permissions:
   - {action: edit, resource: "*", effect: deny}
