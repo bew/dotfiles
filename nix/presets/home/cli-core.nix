@@ -57,6 +57,6 @@ in {
     # network tools
     (mypkglib.linkBins "doggo-as-dig" { dig = "${stable.doggo}/bin/doggo"; }) # nicer `dig`
     stable.xh # httpie but fasterrr
-    bleedingedge.resterm # nice TUI REST HTTP client
+    stable.resterm # nice TUI REST HTTP client
   ];
 }

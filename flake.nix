@@ -29,13 +29,13 @@
 
   # We use specific branches to get most/all packages from the official cache.
   inputs = {
-    nixpkgsStable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgsStable.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgsBleedingEdge.url = "github:nixos/nixpkgs/nixpkgs-unstable";
 
     officialTemplates.url = "github:nixos/templates";
     myTemplates.url = "github:bew/my-nix-templates";
 
-    homeManager.url = "github:nix-community/home-manager/release-26.05";
+    homeManager.url = "github:nix-community/home-manager/release-26.11";
     homeManager.inputs.nixpkgs.follows = "nixpkgsStable";
 
     dynpaths.url = "github:bew/nix-dynpaths";

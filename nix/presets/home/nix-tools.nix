@@ -13,7 +13,6 @@ in {
     })
     stable.nixfmt # a standard Nix formatter
 
-    # latest necessary to fix <https://github.com/maralorn/nix-output-monitor/issues/320>
-    bleedingedge.nix-output-monitor # great build tracking ✨
+    bleedingedge.rom # great build tracking ✨
   ];
 }
