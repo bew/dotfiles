@@ -38,23 +38,12 @@ rebuild-and-diff *ARGS:
   #!/usr/bin/env bash
   set -euo pipefail
 
-  build_cmd=(nix build .#homeConfig."{{ CURRENT_HOME }}".activationPackage {{ ARGS }})
-
-  # Monitor the build with `rom`, unless disabled or unavailable
-  monitor=rom
-  if ! command -v "$monitor" >/dev/null 2>&1; then
-    >&2 echo '!!! `rom` not in $PATH, using native `nix` output'
-    monitor=
-  fi
-  if [[ -n "${NIX_NOT_ROM:-}" ]] || [[ -n "${OPENCODE:-}" ]]; then
-    >&2 echo '$NIX_NOT_ROM or $OPENCODE is set, using native `nix` output'
-    monitor=
-  fi
-
-  if [[ -n "$monitor" ]]; then
-    "${build_cmd[@]}" 2>&1 | "$monitor"
+  # Build the home activation package, monitored by `rom` unless disabled.
+  installable='.#homeConfig."{{ CURRENT_HOME }}".activationPackage'
+  if [[ -n "${NIX_NOT_ROM:-}${OPENCODE:-}" ]]; then
+    nix build "$installable" {{ ARGS }}
   else
-    "${build_cmd[@]}"
+    rom build "$installable" -- {{ ARGS }}
   fi
   echo # blank line
 
