@@ -66,5 +66,5 @@ Types and mirrors:
 
 - `../node_modules/@opencode/plugin/dist/tui/context.d.ts` — the exact TUI contract for the installed host version.
 - `@opencode/theme` on unpkg, `dist/tui/types.d.ts` — `ResolvedTheme` tokens.
-- `@opentui/core` — installed locally, kept in sync with the host's version (see `common.md`); `@opentui/solid` and `solid-js` stay host-resolved, not installed locally.
+- `@opentui/core` and `@opentui/solid` — installed locally, kept in sync with the host's version (see `common.md`).
 - `@opencode/plugin` RPC types — the RPC surface.

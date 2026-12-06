@@ -20,8 +20,10 @@ Traps hit while building the local plugins, kept so they are not hit again.
   silently, while the rest of the plugin keeps working.
 - An `app`-slot overlay is positioned against the host main area, which stops above the bottom bars, while `useTerminalDimensions` reports the whole terminal.
   Expect drift near the bottom edge and recompute on resize.
-- Do not install the optional peers (`@opentui/*`, `solid-js`, `@opencode/theme`) just to get types; they can shadow the host instances.
-  Read the installed `node_modules/@opencode/plugin/dist/tui/*.d.ts` for the contract instead.
+- The host rewrites a plugin's imports of `@opentui/core`, `@opentui/solid`, and the JSX runtimes
+  to host-bound modules, so a local copy never loads beside the host's.
+  `@opencode/theme` is not rewritten: a local copy can shadow the host's, and the package is
+  types-only, so read the installed `@opencode/plugin/dist/tui/*.d.ts` instead.
 - The host is the first real compile for a local `.tsx` plugin; there is no local typecheck or test harness.
   Reload, watch the TUI, and check `~/.local/share/opencode/log/opencode.log` filtering `role=cli`.
 - Theme palette names are optional at runtime even though `ResolvedTheme` types `hue` as a full record.
@@ -39,7 +41,6 @@ Traps hit while building the local plugins, kept so they are not hit again.
   Reading it then reports other clients' changes, and a click that dispatches the host command does
   nothing because that client's list is empty.
   Gate on the host command's reachability (`context.keymap.commands()`) instead.
-- Writing a position onto a live renderable — `panel.top = …` from an effect — did not move a
-  painted panel: it stayed where it was created.
-  A node keeps the props it was created with, so moving it means creating it again with the new
-  coordinates.
+- Writing a position onto a live renderable — `panel.top = …` from an effect — repaints it:
+  prop updates route into real setters.
+  A rebuild is only needed when the node's children are built from the props.

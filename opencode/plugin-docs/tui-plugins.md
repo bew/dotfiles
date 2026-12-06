@@ -41,10 +41,9 @@ internals that can move between releases.
 
 ### Nodes, props, and geometry
 
-- A node's props are applied when the node is created.
-  Changing `fg`, `top`, or `left` on a node that already exists does not repaint it,
-  so a colour or a position that changes needs a fresh node — a keyed `Show` around
-  it, for example.
+- Changing `fg`, `bg`, `top`, `left`, or `zIndex` on an existing node repaints it:
+  prop updates route into real setters.
+  A rebuild is only needed when the node's children are built from the props.
 - `screenX`, `screenY`, `width` and `height` describe the last frame that was laid
   out, so a node created or moved in this frame still reports the terminal origin.
   Read a box from the renderer's `frame` event (`useRenderer().on("frame", …)`), not
@@ -110,7 +109,7 @@ Use it from a throwaway probe while crafting a plugin, not from the plugin itsel
 Add a temporary component that logs the IDs, mount it in a slot, reload, read the output, then remove it:
 
 ```tsx
-import { createEffect } from "solid-js";
+import { createEffect } from "@opentui/solid";
 
 createEffect(() => {
   const commandIDs = context.keymap.commands()

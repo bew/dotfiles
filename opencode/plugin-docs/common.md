@@ -21,19 +21,18 @@ This page keeps only what is local to this repo, plus the rules we depend on.
   (`opencode2 --version`).
 - The id convention is `<name>.<role>`, e.g. `acme.server`, `acme.cli`, or `acme.tui`.
 - Published plugins declare `exports` with a `./tui` entry and add the OpenTUI peers
-  `@opentui/core`, `@opentui/solid`, and `solid-js`.
-  Never install those peers for a published plugin: a local copy shadows the host
-  instance, which pins their versions (see `pitfalls.md`).
-- A local plugin may depend on `@opentui/core` alone — no `@opentui/solid`, no
-  `solid-js`, since the host provides the JSX runtime.
-  That is what lets OpenTUI's color and renderable types resolve in the editor and its
-  modules load under `bun test`.
-  Keep the copy in sync with the OpenTUI version OpenCode bundles: the `@opentui/core`
-  entry in the catalog of OpenCode's root `package.json`.
-  A mismatched copy is a second `@opentui/core` instance next to the host's own, and the
-  colors it builds cross into the host renderer.
+  `@opentui/core` and `@opentui/solid` to their manifest.
 - Register a published plugin in `opencode.json` `plugins`; use `cli.json` `plugins`
   for a CLI-only package that must stay active against remote servers.
+- A long string literal — a tool `description`, a panel's help text — reads best as an
+  indented template literal; the repo depends on `dedent` to strip the shared indentation:
+  ```ts
+  // ...
+  description: dedent`
+    Multiline
+    text here!
+  `,
+  ```
 
 ## Rules we depend on
 
