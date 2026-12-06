@@ -44,9 +44,7 @@ in {
 
     # Extra - media stuff
     stable.ffmpeg # (transcode all-the-things!)
-    # @2026-04 `yt-dlp` now requires `deno`, which takes ~forever to build its `rusty-v8` dep...
-    # Let's only manage its install via `nix profile install` for now 🤔
-    # bleedingedge.yt-dlp # youtube-dl FTW!!
+    bleedingedge.yt-dlp # youtube-dl FTW!!
 
     # Languages
     # NOTE: Compilers, interpreter shouldn't really be made available in a global way..
