@@ -298,10 +298,11 @@
     devShells = forSystems (system: with (commonsForSys system); {
       default = devshell.legacyPackages.${system}.mkShell {
         packages = [
-          stable.just # for repo actions
+          bleedingedge.just # for repo actions (needs recent `just` for `set lists`)
+          bleedingedge.rom # nix build output monitor (used by `just rebuild-and-diff`)
 
           # deps for drv diff on build
-          stable.dix # drv diff viewer
+          bleedingedge.dix # drv diff viewer
           stable.ansifilter
           stable.moreutils
         ];
