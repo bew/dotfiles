@@ -8,6 +8,9 @@
   "default_agent": "plan",
   "small_model": "opencode/big-pickle", // Free model (not very smart..)
 
+  // The builtin `explore` subagent is replaced by the custom `recon` agent.
+  "agents": { "explore": { "disabled": true } },
+
   "permissions": [
     // BAD: OC removed the default rule to ask before doing anything in non-current directory 🤬
     // TRACKING: https://github.com/anomalyco/opencode/issues/54524

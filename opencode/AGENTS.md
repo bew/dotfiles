@@ -219,11 +219,8 @@ The in-context subagent list is NOT exhaustive.
 When a skill names a subagent to use for your need, invoke it by name as-is.
 (never assume it will not work because it's not listed)
 
-All code/docs exploration goes through the `explore` subagent:
-- multi-file recon anywhere, inside the current project or outside it
-- multi-tool calls for web search, docs check, tool behavior check…
-Ask it for findings and constraints, not a file dump.
-Reading a file you are about to edit may stay inline; reads or searches meant to decide what to do next goes to `explore`.
+Route exploration recon through the `recon` subagent — find, decide, or report, tool-agnostic and anywhere inside or outside the project.
+The only inline carve-out is a read whose content is consumed by an edit in the immediate next step.
 
 
 ## opencode path alias

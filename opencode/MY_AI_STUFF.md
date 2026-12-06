@@ -118,6 +118,8 @@ flowchart LR
 flowchart LR
   %% explore-diff is duplicated from the complex graph; it is not part of any group.
   ag_explore_diff["<b>@ explore-diff</b>"]
+  %% recon is a standalone exploration agent, not part of any group.
+  ag_recon["<b>@ recon</b>"]
   legend["<b>Prefix legend</b><br/>@ → Agent<br/>§ → Skill<br/>/ → Command<br/>(tool) → Tool"]
   style legend text-align:left,fill:none
 
@@ -328,6 +330,7 @@ flowchart LR
 
 ## Miscellaneous
 
+- Agent [`recon`](./agents/recon.md) — Exploration recon subagent; runs in isolated context and returns findings, constraints, and gaps, never a file or tool dump. Replaces the builtin `explore`.
 - Skill [`agent-blocker`](./skills/agent-blocker/) (*Meta*) — Load on environment/runtime hard errors (missing command, version mismatch, permission/auth failure, unreachable network, independently broken tests, failed tool/subagent launch).
 - Skill [`agent-stuck`](./skills/agent-stuck/) (*Meta*) — Load when a human decision or strategy change is needed; track consecutive identical failures, load at the third.
 - Skill [`gh-read-file`](./skills/gh-read-file/) — Read one explicitly referenced file from GitHub via the authenticated `gh` CLI.
