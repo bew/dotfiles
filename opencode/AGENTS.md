@@ -18,7 +18,7 @@ Karpathy guidelines:
 
 Classify user intents coming from a user message or a question tool answer:
 
-**Question** — ends with `?`, or uses phrasing like "why…", "should we…", "suggest…", "recommend…":
+**Question** — ends with `?`, or uses phrasing like "why…", "should we…", "recommend…":
 → Answer it in the conversation, don't turn it into an action unless specifically requested.
 
 **"pros/cons"** — usually given as an answer to a `question` tool prompt:
@@ -85,10 +85,9 @@ ask the user before using `write`.
   Only mention the kind of changes made, and any relevant constraints, debug findings, solutions..
 - When relevant, ALWAYS list important URLs at the end of responses so I can open them if needed.
 
-Use the `question` tool to ask questions for the user.
-This covers genuine choices and decisions, not only free-form questions.
-Optionally preceded with laid-out questions if 2+ lines of description is needed to better
-understand the context.
+Use the `question` tool when presenting the user with a choice — a set of options to pick from, a decision, or a free-form question.
+Advice or recommendations you are simply offering stay in prose.
+Give the context in the message before the tool call, so it stays part of the discussion.
 EXCEPTION: do NOT use the `question` tool for simple go/no-go/yes/no confirmation/approval prompts
 (e.g. "proceed with this plan?", "shall I go ahead?").
 Leave a passive hint at the end of the output instead, and let the user decide.

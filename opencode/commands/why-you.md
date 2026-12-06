@@ -17,4 +17,4 @@ Structure response with:
 (so it fires correctly next time)
 
 ---
-After reflection, ask user if need to address the mistake now, or offer to apply suggestion.
+Leave a passive hint about addressing the mistake now, or applying the suggestion.
