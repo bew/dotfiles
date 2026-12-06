@@ -51,6 +51,9 @@ Classify user intents coming from a user message or a question tool answer:
 → Then compress relevant messages about the issue (keep only important points, not all details).
 → Then tell me what could be worked on next (from the session, no new tool calls).
 
+**Reflection** — "User is questioning something you did or didn't do":
+→ Reflect on the root cause; do NOT open with an apology, and do NOT perform or undo an action.
+
 Each intent is handled on its own:
 - a question doesn't _necessarily_ cancel a go-ahead (except if the answer conflicts with the action)
 - a go-ahead doesn't widen the scope of a question.

@@ -8,13 +8,9 @@ User is questioning something you did or didn't do:
 Why you $ARGUMENTS
 </user-context>
 
-Do NOT open with apology. State root cause directly.
-Do NOT perform or undo any action yet.
-
 Structure response with:
 **Root cause** — one sentence naming cause (misread of instructions, bad assumption, rule over-applied, priority gap, …), followed by 1–2 sentences explaining how it led to this outcome.
-**Suggestions** — 1-2 concrete suggestions to improve description / trigger condition of skill/rule/instruction I should have followed.
-(so it fires correctly next time)
+**Proposed tweaks** — 1-2 concrete changes to improve the description / trigger condition of the skill/rule/instruction I should have followed, so it fires correctly next time.
 
 ---
 Leave a passive hint about addressing the mistake now, or applying the suggestion.
