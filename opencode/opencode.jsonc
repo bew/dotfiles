@@ -27,11 +27,15 @@
     { "action": "edit", "resource": "/tmp/opencode/*", "effect": "allow" },
   ],
 
+  // Experimental server options.
+  // DOC: https://opencode.ai/docs/config/#experimental
   "experimental": {
     // Allow nested subagents, e.g: reviewer (depth 1) spawns simulated-test-runner (depth 2).
     // Default is 1, which would block that.
     // Using 5 leaves headroom for deeper nesting needs ;)
     "subagent_depth": 5,
+    // Give agents a `todowrite` tool for tracking multi-step work.
+    "todo": true,
   },
 
   "plugins": [

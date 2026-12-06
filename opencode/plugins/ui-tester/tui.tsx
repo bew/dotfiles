@@ -130,7 +130,7 @@ function SlotWidget(props: { path: SlotPath; note?: string }) {
     <box flexDirection="row">
       <text fg={tuiCtx.theme.hue.accent[400]}>ui-tester:{props.path}</text>
       <Show when={props.note}>
-        <text fg={tuiCtx.theme.text.default}>{` — ${props.note}`}</text>
+        <text fg={tuiCtx.theme.text.base}>{` — ${props.note}`}</text>
       </Show>
     </box>
   );

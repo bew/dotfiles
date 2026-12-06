@@ -70,8 +70,11 @@ export function Panel(props: PanelProps) {
 
   // Fill colour of the panel: the caller's, for a panel that must stand apart
   // from the surface it covers; the neutral panel grey otherwise.
+  // The grey palette is optional at runtime, so a missing one falls back to the
+  // terminal's named bright black instead of leaving the fill undefined.
   const panelColor = (): ColorInput =>
     props.background ?? tuiCtx.theme.hue.gray[600];
+    props.background ?? tuiCtx.theme.hue.gray?.[600] ?? "brightBlack";
 
   // Close the panel on a left click; other buttons are left to the host.
   const handleClose = (event: MouseEvent): void => {
@@ -142,6 +145,7 @@ export function Panel(props: PanelProps) {
       </Show>
       <box backgroundColor={panelColor()} flexDirection="column" flexGrow={1}>
         <scrollbox
+          focusable={false}
           height={bodyHeight()}
           width="100%"
           scrollX={false}

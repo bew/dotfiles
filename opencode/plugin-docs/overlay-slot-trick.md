@@ -52,7 +52,7 @@ An overlay that belongs beside another element needs more than fixed coordinates
 - Its width is clamped to the terminal, or a narrow terminal wraps its rows.
 - A resize re-places it before the new layout is painted.
 
-`../plugins/bew-tui/tui-toolkit/tooltip/` does all of this; read it instead of
+`../plugins/bew-tui/tui-toolkit/overlay/` does all of this; read it instead of
 rebuilding it.
 
 ## Caveats

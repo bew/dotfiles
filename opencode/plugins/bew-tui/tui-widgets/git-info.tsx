@@ -629,9 +629,10 @@ function markerColor(tuiCtx: TuiContext): ColorInput {
 // Fill colour of the branch panel: a step darker than the surfaces it covers,
 // so the panel reads as a card over the composer it opens across.
 // Palette steps are optional at runtime, so a missing one falls back to the
-// panel's own grey instead of leaving the fill undefined.
+// panel's own grey, then to the terminal's named bright black, instead of
+// leaving the fill undefined.
 function panelBackground(tuiCtx: TuiContext): ColorInput {
-  return tuiCtx.theme.hue.gray[700] ?? tuiCtx.theme.hue.gray[600];
+  return tuiCtx.theme.hue.gray?.[700] ?? tuiCtx.theme.hue.gray?.[600] ?? "brightBlack";
 }
 
 // Colour of the working-tree state: warning when the tree is dirty, the default

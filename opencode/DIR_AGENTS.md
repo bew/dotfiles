@@ -168,6 +168,7 @@ The same vocabulary is mirrored in `MY_AI_STUFF.md`'s `Tag legend`.
   run their tests with `just test <name>`.
 - `plugin-docs/` — delta notes on building plugins (common + TUI + server),
   kept only where they diverge from the upstream docs; see its `README.md`.
+  Document current behaviour only (never name a dependency version).
 - `opencode.jsonc` — main config (settings, `plugins`, agents, …).
 - `cli.json` — CLI/TUI-only settings.
 - `AGENTS.md` — the global system-prompt instructions (this dir is their root).

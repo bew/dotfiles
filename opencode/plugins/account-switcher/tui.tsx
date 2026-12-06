@@ -55,17 +55,19 @@ function AccountBar(props: {
       (account) => account.integrationID === tuiCtx.ui.model.current()?.providerID,
     );
   // Inactive accounts sit on a dark-gray chip; the active one pops on accent.
-  const idleBar = () => tuiCtx.theme.hue.gray[800];
+  // Not every theme defines the gray hue palette, so the chip falls back to the
+  // terminal's named bright black rather than dereferencing a missing palette.
+  const idleBar = () => tuiCtx.theme.hue.gray?.[800] ?? "brightBlack";
   const activeBar = () => tuiCtx.theme.hue.accent[400];
   return (
     <Show when={rows().length >= 2}>
       <box flexDirection="row">
-        <text fg={tuiCtx.theme.text.default}>Selected account:</text>
+        <text fg={tuiCtx.theme.text.base}>Selected account:</text>
         <For each={rows()}>
           {(account) => (
             <text
               bg={account.active ? activeBar() : idleBar()}
-              fg={account.active ? tuiCtx.theme.background.default : tuiCtx.theme.text.default}
+              fg={account.active ? tuiCtx.theme.background.base : tuiCtx.theme.text.base}
               onMouseUp={(event) => handleClick(event, () => props.onSelect(account.credentialID))}
             >
               {` ${account.label} `}
