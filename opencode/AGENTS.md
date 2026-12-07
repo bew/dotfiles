@@ -28,7 +28,7 @@ Classify user intents coming from a user message or a question tool answer:
 → Grill me with questions before attempting anything.
 (Never produce code or spec content speculatively on an unexplored idea)
 
-**Doubt** — "… 🤔":
+**Doubt/Still thinking** — "… 🤔" or "… THK":
 → Challenge it, don't treat it as a request or an action.
 (It's a thought about existing work that needs push-back)
 
