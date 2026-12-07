@@ -77,19 +77,20 @@
     "session.interrupt": "escape",
     "session.new": "<leader>n",
     "session.list": "<leader>l",
+    "session.move": "<leader>w", // w for 'where' — move session to another worktree/dir
     // Session: Disable other session actions (other ways to trigger)
     "session.rename": "none", // Use /rename or my own /retitle to auto-rename
     "session.timeline": "none",
     "session.fork": "none",
     "session.export": "none",
-    "session.share": "none",
-    "session.unshare": "none",
     "session.compact": "none",
     // Queued prompts
     "session.queued_prompts": "<leader>q", // Manage queued prompts
     "queued_prompt.delete": "ctrl+d", // Delete queued prompt
     // Session Navigation
-    "open.menu": "ctrl+o", // Open recent sessions and projects
+    "open.menu": "ctrl+alt+o", // Open recent sessions and projects
+    "session.tab.history.back": "none", // Go back in session tab history
+    "session.tab.history.forward": "none", // Go forward in session tab history
     "session.tab.next": "alt+z", // Switch to next open session tab
     "session.tab.previous": "alt+a", // Switch to previous open session tab
     "session.tab.close": "<leader>d,alt+d", // Close current session tab
@@ -125,9 +126,10 @@
     "model.cycle_recent": "alt+shift+x", // (let's try)
     "model.cycle_recent_reverse": "none",
 
-    "agent.list": "<leader>a",
+    "agent.list": "none",
     "agent.cycle": "ctrl+a",
     "agent.cycle.reverse": "ctrl+shift+a",
+    "session.child.first": "<leader>a,ctrl+alt+a", // Toggle subagent panel/picker
 
     "prompt.skills": "<leader>k", // select skill from list (inserts `/<skill-name>`)
 
@@ -197,7 +199,6 @@
     "prompt.autocomplete.complete": "return,alt+return", // (default: tab) (used for /foo @foo but not #foo 🤷)
     "permission.prompt.fullscreen": "ctrl+f",
     "plugins.toggle": "space",
-    "dialog.plugins.install": "none",
 
     // NOTE: The following commands were not previously in this config.
     // Values are the V2 default bindings (which the client already applies), listed
