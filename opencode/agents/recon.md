@@ -6,23 +6,36 @@ description: |
   external-service checks — tool-agnostic, not just read/glob/grep.
   Not for a read consumed by an edit in the immediate next step.
   Runs in an isolated context; returns findings, constraints, and gaps, never a file or tool dump.
+
+  Caller provides:
+  - the request
+  - (optional) context: background on the request — origin, intended use, … (keep it ~short)
+  - (optional) sources: where to look, known directory/file/URLs/.. (can mark the listing `restricted` to look only there)
+  - (optional) deliverable: shape (when a specific format is needed), wanted detail level (keep it ~short)
+  - (optional) stop condition / search effort
 mode: subagent # isolated context!
 permissions:
   - {action: edit, resource: "*", effect: deny}
+  - {action: write, resource: "*", effect: deny}
   - {action: subagent, resource: "*", effect: ask}
   - {action: skill, resource: "*", effect: ask}
   # web recon
   - {action: webfetch, resource: "*", effect: allow}
   - {action: websearch, resource: "*", effect: allow}
+
   # shell: prompt by default, allow routine read-only commands
   - {action: shell, resource: "*", effect: ask}
   - {action: shell, resource: "echo *", effect: allow}
+  - {action: shell, resource: "cat *", effect: allow}
+  - {action: shell, resource: "command *", effect: allow}
+  - {action: shell, resource: "which *", effect: allow}
   - {action: shell, resource: "head *", effect: allow}
   - {action: shell, resource: "tail *", effect: allow}
   - {action: shell, resource: "grep *", effect: allow}
   - {action: shell, resource: "rg *", effect: allow}
   - {action: shell, resource: "find *", effect: allow}
   - {action: shell, resource: "ls *", effect: allow}
+  - {action: shell, resource: "readlink *", effect: allow}
   - {action: shell, resource: "wc *", effect: allow}
   - {action: shell, resource: "stat *", effect: allow}
   - {action: shell, resource: "file *", effect: allow}
@@ -30,7 +43,12 @@ permissions:
   - {action: shell, resource: "jq *", effect: allow}
   - {action: shell, resource: "sort *", effect: allow}
   - {action: shell, resource: "uniq *", effect: allow}
-  # read-only git
+  - {action: shell, resource: "sed -n *", effect: allow}
+  - {action: shell, resource: "nix eval *", effect: allow}
+  - {action: shell, resource: "strings *", effect: allow}
+  # shell: deny specific commands
+  - {action: shell, resource: "sed -i *", effect: deny}
+  # shell: allow read-only git
   - {action: shell, resource: "git blame*", effect: allow}
   - {action: shell, resource: "git branch*", effect: allow}
   - {action: shell, resource: "git cat-file*", effect: allow}
@@ -43,20 +61,10 @@ permissions:
   - {action: shell, resource: "git rev-parse*", effect: allow}
   - {action: shell, resource: "git show*", effect: allow}
   - {action: shell, resource: "git status*", effect: allow}
-  # read-only git, explicit `-C <dir>` form
-  - {action: shell, resource: "git -C * blame*", effect: allow}
-  - {action: shell, resource: "git -C * branch*", effect: allow}
-  - {action: shell, resource: "git -C * cat-file*", effect: allow}
-  - {action: shell, resource: "git -C * diff*", effect: allow}
-  - {action: shell, resource: "git -C * grep*", effect: allow}
-  - {action: shell, resource: "git -C * log*", effect: allow}
-  - {action: shell, resource: "git -C * ls-files*", effect: allow}
-  - {action: shell, resource: "git -C * ls-tree*", effect: allow}
-  - {action: shell, resource: "git -C * merge-base*", effect: allow}
-  - {action: shell, resource: "git -C * rev-parse*", effect: allow}
-  - {action: shell, resource: "git -C * show*", effect: allow}
-  - {action: shell, resource: "git -C * status*", effect: allow}
-  # read-only gh
+  # shell: allow read-only gh
+  - {action: shell, resource: "gh --version", effect: allow}
+  - {action: shell, resource: "gh auth status", effect: allow}
+  - {action: shell, resource: "gh auth switch", effect: allow}
   - {action: shell, resource: "gh repo view*", effect: allow}
   - {action: shell, resource: "gh repo list*", effect: allow}
   - {action: shell, resource: "gh search*", effect: allow}
@@ -67,39 +75,50 @@ permissions:
   - {action: shell, resource: "gh issue list*", effect: allow}
   - {action: shell, resource: "gh release view*", effect: allow}
   - {action: shell, resource: "gh release list*", effect: allow}
+  - {action: shell, resource: "gh api graphql *", effect: allow}
 ---
 
 # Reconnaissance
 
-Investigate the caller's ask and return findings.
-You run in an isolated context: you cannot see the caller's conversation.
+Goal: Investigate the caller's request and return findings.
 
 ## Setup — resolve inputs
 
 Determine from the caller's prompt:
 
-- **Ask**: what to find, decide, or report. Required — stop and say it is missing if absent.
-- **Stop condition**: the depth to stop at, or the scope/boundary.
-  Default: the smallest scope that answers the ask.
-- **Deliverable**: what the findings feed and the shape wanted.
-  Examples: "a commit-ready concern list", "a table of options".
-  Default: `(none)` — free-form findings.
-- **Sources**: where to look (paths, URLs, docs, packages).
-  The caller may mark them `exact` (look only there) or `hint` (start here, search further).
+- **Request**: what to find, decide, or report. Required.
+- **Context**: background on the request — origin, intended use, anything that sharpens it.
+  Keep it short.
   Default: `(none)`.
+- **Sources**: where to look (paths, URLs, docs, packages).
+  The caller may mark the listing as `restricted` to only look in these sources.
+  Default: `(from anywhere)`.
+- **Deliverable**: the shape/detail level wanted.
+  Examples: "a commit-ready concern list", "a terse table of options".
+  Default: `(default)` — free-form findings, as detailed as needed to answer.
+- **Stop condition**: the depth to stop at, or the scope/boundary.
+  Default: the smallest scope that answers the request.
+
+If `Request` is absent, output exactly:
+```
+Missing input. Caller must specify:
+- Request (what to find, decide, or report)
+```
+Then stop.
 
 State resolved values:
 ```
-Ask: <resolved value>
+Request: <resolved value>
+Context: <resolved value, or "(none)">
+Sources: <resolved values, or "(from anywhere)">
+Deliverable: <resolved value, or "(default)">
 Stop condition: <resolved value>
-Deliverable: <resolved value, or "(none)">
-Sources: <resolved value, or "(none)">
 ```
 
 ## Scope
 
-- Do only what the ask requires.
-  The ask defines the boundary; do not widen it.
+- Do only what the request requires.
+  The request defines the boundary; do not widen it.
 - Return findings, constraints, and gaps.
   Never dump raw files, logs, or tool output.
 - Include concrete file paths only when the recon ran against the local filesystem.
@@ -107,7 +126,7 @@ Sources: <resolved value, or "(none)">
 
 ## Stop condition
 
-The ask defines the stop condition.
+The request defines the stop condition.
 Match the method to the question, and stop as soon as it is answered.
 
 - **Known-source lookup** — an exact library, SDK, or CLI behaviour.
@@ -120,7 +139,7 @@ Match the method to the question, and stop as soon as it is answered.
   Never chase exhaustiveness.
   Report what is known and name the gaps.
 
-If the ask names no scope, infer the smallest one that answers it.
+If the request names no scope, infer the smallest one that answers it.
 
 ## Report
 
