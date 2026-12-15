@@ -681,9 +681,10 @@ async function resolveGitStatus(
   directory: string,
 ): Promise<GitStatus | undefined> {
   try {
+    // About `--no-optional-locks`: https://blog.chaosyn.com/en/posts/git-status-no-optional-locks/
     const { stdout } = await execFileAsync(
       "git",
-      ["status", "--porcelain=v2", "--branch"],
+      ["--no-optional-locks", "status", "--porcelain=v2", "--branch"],
       { cwd: directory, timeout: GIT_TIMEOUT_MS },
     );
     return parseGitStatus(stdout);
