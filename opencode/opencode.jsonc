@@ -28,6 +28,9 @@
     // ... writing/editing in tmp opencode dirs is _always_ allowed.
     { "action": "write", "resource": "/tmp/opencode/*", "effect": "allow" },
     { "action": "edit", "resource": "/tmp/opencode/*", "effect": "allow" },
+
+    { "action": "read", "resource": "*/.env", "effect": "deny" },
+    { "action": "read", "resource": "*/.env.*", "effect": "deny" },
   ],
 
   // Experimental server options.
