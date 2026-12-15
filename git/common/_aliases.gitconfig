@@ -7,7 +7,7 @@
 [alias]
 
   # List configs by regex, defaults to all
-  # (note: pager is disabled in [pager] section below, after [alias] section)
+  # (note: pager is disabled in [pager] section below)
   list-configs = "!f() { git config --get-regexp ${1:-^}; }; f"
 
   # List aliases that start with given word, defaults to all
@@ -143,7 +143,7 @@
   nb = switch -c
   # note: nb is 'new branch'
 
-  # (note: pager is disabled in [pager] section below, after [alias] section)
+  # (note: pager is disabled in [pager] section below)
   br = branch
   brv = branch -vv
   brr = branch -v -r
@@ -198,6 +198,12 @@
   pretty-log-oneline = log --graph --pretty=bew-oneline
   lo = pretty-log-oneline
 
+  # (note: pager is disabled in [pager] section below)
+  log-recent = pretty-log --all -n 5
+  log-recent-more = pretty-log --all -n 15
+  lr = log-recent
+  lrr = log-recent-more
+
   # log all local branches + tags
   pretty-log-all-local         = pretty-log --branches --tags
   pretty-log-verbose-all-local = pretty-log-verbose --branches --tags
@@ -206,7 +212,7 @@
 
   # NOTE: using the verbose version, because it's more complete,
   # and does not add a blank line at the end.
-  # (note: pager is disabled in [pager] section below, after [alias] section)
+  # (note: pager is disabled in [pager] section below)
   last-log = pretty-log-verbose -n1
   ll = last-log
 
@@ -229,7 +235,7 @@
   diff-next-push = d @{u}..@
   dnp = diff-next-push
 
-  # (note: pager is disabled in [pager] section below, after [alias] section)
+  # (note: pager is disabled in [pager] section below)
   stat = diff --stat --summary
   stat-staged = stat --cached
 
@@ -240,7 +246,7 @@
 
   # Show the diffstat + summary of the changes introduced by a single commit
   # (commit header + diffstat, but no patch)
-  # (note: pager is disabled in [pager] section below, after [alias] section)
+  # (note: pager is disabled in [pager] section below)
   stat-commit = show --stat --summary
 
   repo-info = !onefetch
@@ -323,6 +329,8 @@
   # These commands/aliases have pager disabled:
   list-configs = false
   last-log = false
+  log-recent = false
+  log-recent-more = false
   stat = false
   stat-commit = false
   branch = false
