@@ -36,6 +36,23 @@ in {
     stable.ripgrep
     stable.tree
     stable.just
+    (bleedingedge.leaf-markdown-viewer.overrideAttrs (prev: {
+      # Patch `src` (instead of `patches`) so `cargoDeps` is vendored from the patched Cargo.lock too.
+      src = stable.applyPatches {
+        name = "${prev.pname}-${prev.version}-source";
+        src = prev.src;
+        patches = [
+          (stable.fetchpatch {
+            # Commit: fix: suspend with Ctrl-Z
+            # PR: https://github.com/RivoLink/leaf/pull/355
+            url = "https://patch-diff.githubusercontent.com/raw/RivoLink/leaf/pull/355.patch";
+            hash = "sha256-b/XFMO02kS4xk41GGDGBid9Lb7FXdxmjt8Jqky894Rk=";
+          })
+        ];
+      };
+      cargoHash = "sha256-sWlY+vVwo1EWpqfmUdeRrRG+y4zzyubHnxm6QQoOsCk=";
+    }))
+
     stable.eva # nice calculator
 
     stable.less
