@@ -27,8 +27,8 @@ in {
     nix-direnv = stable.fetchFromGitHub {
       owner = "nix-community";
       repo = "nix-direnv";
-      tag = "3.2.0";
-      hash = "sha256-dNJeSRuuqA2avtLpTse7mTTmnYdVnC5BxRsofuLXiqE=";
+      tag = "4.0.0";
+      hash = "sha256-ERJUdGOXMI1LWmmEzhENoB98qaOlGB2BgHo/Mzd3/1s=";
     };
   in "${nix-direnv}/direnvrc";
 }
