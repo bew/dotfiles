@@ -271,14 +271,12 @@ Verdicts: `opencode-specific` | `agent-agnostic` | `split` (has extractable gene
 | `committer` | opencode-specific | Same — pure skill dispatcher shim. |
 | `draft-pr-description` | **has-generic-logic** | Self-contained: embeds full workflow, style rules, output format inline. Only OC seams: `$ARGUMENTS` slot + `bew-communication-style` skill load. Generic equivalent: standalone "PR description drafter" system prompt. |
 | `reflect-friction` | opencode-specific | Dispatches to `opencode-reflect-friction` skill; no extractable logic. |
-| `retitle` | **has-generic-logic** | Title generation logic (≤80 chars, multi-subject disambiguation, subject rules) is self-contained. OC seam: `retitle_session` tool call from plugin. Generic equivalent: "session titler" prompt + any agent's rename action. |
 | `why-you` | **has-generic-logic** | Response protocol (root-cause → suggestions, no apology) is fully behavioral. OC seam: `$ARGUMENTS` only. Generic equivalent: AGENTS.md instruction block, verbatim portable. |
 
 ### Plugins / Tools / Snippets
 
 | Item | Type | Verdict | Key evidence |
 |---|---|---|---|
-| `plugins/retitle.ts` | plugin | opencode-specific | Uses `@opencode-ai/plugin` SDK (`Plugin`, `tool()`, `client.session.update()`). Concept is generic; implementation is 100% OC runtime. |
 | `tools/git-track-new-file.ts` | tool | **split** | Logic (secret guard → `git check-ignore` → `git add -N` + symlink retry) is a self-contained shell utility. OC wrapper: `tool()`, `tool.schema`, `export default`, `@opencode-ai/plugin` registration. Generic equivalent: standalone bash function or post-write hook for any agent with hook support. |
 | `snippets/*` | snippet | opencode-specific | Stored/retrieved by `opencode-snippets` plugin. Format + retrieval mechanism are OC-specific. |
 
@@ -292,9 +290,9 @@ Verdicts: `opencode-specific` | `agent-agnostic` | `split` (has extractable gene
 
 **Non-skill artefacts with generic logic → future `agent-agnostic/agents/`:** `explore-diff`, `opencode-skill-script-crafter` (generic versions to be authored separately)
 
-**Non-skill artefacts with generic logic → future skills/prompts:** `draft-pr-description` command, `retitle` command, `why-you` command
+**Non-skill artefacts with generic logic → future skills/prompts:** `draft-pr-description` command, `why-you` command
 
-**Fully OC-specific non-skill artefacts:** `opencode-reviewer` agent, `opencode-simulated-test-runner` agent, `diff-to-commits` command, `committer` command, `reflect-friction` command, `plugins/retitle.ts`, `tools/git-track-new-file.ts`, `snippets/*`
+**Fully OC-specific non-skill artefacts:** `opencode-reviewer` agent, `opencode-simulated-test-runner` agent, `diff-to-commits` command, `committer` command, `reflect-friction` command, `tools/git-track-new-file.ts`, `snippets/*`
 
 ### Resolved decisions from Analysis
 

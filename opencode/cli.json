@@ -79,7 +79,7 @@
     "session.list": "<leader>l",
     "session.move": "<leader>w", // w for 'where' — move session to another worktree/dir
     // Session: Disable other session actions (other ways to trigger)
-    "session.rename": "none", // Use /rename or my own /retitle to auto-rename
+    "session.rename": "none", // Disabled: use /rename to rename or auto-retitle a session
     "session.timeline": "none",
     "session.fork": "none",
     "session.export": "none",

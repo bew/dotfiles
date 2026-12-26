@@ -175,7 +175,6 @@ flowchart LR
   subgraph othercmds[Standalone commands]
     cmd_whats_going_on["<b>/ whats-going-on</b><br/><i>Meta</i>"]
     cmd_why_you["<b>/ why-you</b><br/><i>Meta</i>"]
-    cmd_retitle["<b>/ retitle</b>"]
     cmd_dcp_aggressive["<b>/ dcp-compress-aggressive</b>"]
     cmd_smarter_takeover["<b>/ smarter-take-over-for-better-suggestions</b>"]
   end
@@ -342,7 +341,6 @@ flowchart LR
 - Skill [`work-mode`](./skills/work-mode/) — Controls agent workflow: One unit at a time with hard stops; either execution units or read-only walkthrough slices.
 - Command [`/whats-going-on`](./commands/whats-going-on.md) (*Meta*) — Status report on current findings and in-flight work, then resume the interrupted work.
 - Command [`/why-you`](./commands/why-you.md) (*Meta*) — Reflect on the root cause of a decision, without acting.
-- Command [`/retitle`](./commands/retitle.md) — Auto-retitle the current session from the conversation.
 - Command [`/dcp-compress-aggressive`](./commands/dcp-compress-aggressive.md) — Aggressively shrink context by collapsing blocks into one lean summary.
 - Command [`/smarter-take-over-for-better-suggestions`](./commands/smarter-take-over-for-better-suggestions.md) — A smarter model takes over after a weaker model's suggestions.
 
