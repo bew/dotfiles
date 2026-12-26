@@ -8,10 +8,11 @@
 // rows.
 
 import type { ColorInput } from "@opentui/core";
-import type { JSX } from "solid-js";
+import type { Accessor, JSX } from "solid-js";
 import type { AnchorRef } from "../overlay/anchor";
 import { Overlay } from "../overlay/component";
 import type { Side } from "../overlay/room";
+import type { ScrollMemory } from "../overlay/state";
 import { Panel } from "../panel/component";
 import { bodyWidthFor, panelBoxFor } from "../panel/metrics";
 
@@ -56,6 +57,9 @@ export type PopupProps = {
   // the caller's ancestors.
   // Defaults to true.
   readonly swallowClicks?: boolean;
+  // Cell where the panel's scroll sits, kept by the caller across the panel's
+  // rebuilds. Left out, the panel keeps its own scroll.
+  readonly scroll?: Accessor<ScrollMemory>;
 };
 
 // The popup places a titled panel beside the element its caller points at.
@@ -106,6 +110,7 @@ export function Popup(props: PopupProps) {
           onClose={props.onClose}
           background={props.background}
           swallowClicks={props.swallowClicks}
+          scroll={props.scroll}
         >
           {body.renderContent()}
         </Panel>

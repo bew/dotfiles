@@ -651,6 +651,7 @@ function StatsTooltip(props: {
       title={insightGroupTitle(props.kind)}
       body={buildBody}
       onClose={props.state.pinned() ? props.state.close : undefined}
+      scroll={props.state.scroll}
     />
   );
 }

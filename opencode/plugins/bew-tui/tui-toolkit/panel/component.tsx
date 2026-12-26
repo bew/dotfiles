@@ -5,9 +5,10 @@
 // all belong to the layer that places it.
 
 import { usePlugin } from "@opencode/plugin/tui";
-import type { ColorInput, MouseEvent } from "@opentui/core";
+import type { ColorInput, MouseEvent, ScrollBoxRenderable } from "@opentui/core";
 import { Show } from "solid-js";
-import type { JSX } from "solid-js";
+import type { Accessor, JSX } from "solid-js";
+import type { ScrollMemory } from "../overlay/state";
 import { BODY_PADDING_X, panelFrameRows, panelHasHeader } from "./metrics";
 
 // Glyph of the close control, drawn at the right end of the header band.
@@ -48,6 +49,12 @@ export type PanelProps = {
   // the caller's ancestors.
   // Defaults to true, which keeps the panel opaque to clicks meant for the host.
   readonly swallowClicks?: boolean;
+  // Cell where the panel's scroll sits, asked for when its scrollbox mounts: the
+  // caller keeps it across the panel's rebuilds, since the panel is destroyed and
+  // recreated when its placement or its body changes, and a fresh scrollbox starts
+  // at the top.
+  // Left out, the panel keeps its own scroll.
+  readonly scroll?: Accessor<ScrollMemory>;
   // The rows to draw, already built for the cells the body has.
   readonly children: JSX.Element;
 };
@@ -73,7 +80,6 @@ export function Panel(props: PanelProps) {
   // The grey palette is optional at runtime, so a missing one falls back to the
   // terminal's named bright black instead of leaving the fill undefined.
   const panelColor = (): ColorInput =>
-    props.background ?? tuiCtx.theme.hue.gray[600];
     props.background ?? tuiCtx.theme.hue.gray?.[600] ?? "brightBlack";
 
   // Close the panel on a left click; other buttons are left to the host.
@@ -92,6 +98,30 @@ export function Panel(props: PanelProps) {
       return;
     }
     event.stopPropagation();
+  };
+
+  // Puts the reader's offset back into a fresh scrollbox: the caller keeps the
+  // offset across the panel's rebuilds, and a new scrollbox starts at the top.
+  const registerScroll = (node: ScrollBoxRenderable): void => {
+    const memory = props.scroll?.();
+    if (memory === undefined) {
+      return;
+    }
+    node.scrollTop = memory.top;
+    // The rebuilt body is not laid out yet, so a position past the current
+    // range only lands after the frame that grows it.
+    node.afterLayout(() => {
+      node.scrollTop = memory.top;
+    });
+  };
+
+  // Records the reader's offset as it changes, so a rebuild can restore it.
+  const noteScroll = (position: number): void => {
+    const memory = props.scroll?.();
+    if (memory === undefined) {
+      return;
+    }
+    memory.top = position;
   };
 
   return (
@@ -146,11 +176,12 @@ export function Panel(props: PanelProps) {
       <box backgroundColor={panelColor()} flexDirection="column" flexGrow={1}>
         <scrollbox
           focusable={false}
+          ref={registerScroll}
           height={bodyHeight()}
           width="100%"
           scrollX={false}
           scrollY
-          verticalScrollbarOptions={{ showArrows: false }}
+          verticalScrollbarOptions={{ showArrows: false, onChange: noteScroll }}
         >
           <box flexDirection="column" paddingX={BODY_PADDING_X}>
             {props.children}

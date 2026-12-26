@@ -9,8 +9,8 @@
 // What the state owns, and what stays a panel prop:
 //
 // The state holds what must outlive a drawn panel, or what no prop can carry:
-// the pin set, the hover grace timer, the dismissal latch, and the pointer
-// handlers, which spread on the anchor rather than on the panel.
+// the pin set, the hover grace timer, the dismissal latch, the scroll offsets, and
+// the pointer handlers, which spread on the anchor rather than on the panel.
 // It also answers what a panel cannot decide for itself: whether it shows, and
 // which identity holds it open.
 // The panel keeps what only describes a drawing — side, width, body, fill — and
@@ -88,6 +88,18 @@ export type AnchorHandlers = {
   readonly onMouseUp: (event: AnchorClick) => void;
 };
 
+// Where a panel's scroll sits, held by the state rather than the panel.
+//
+// A panel is destroyed and rebuilt whenever its placement or its body changes,
+// and a fresh scrollbox always starts at the top; the offset therefore lives with
+// the pin, outside the panel, so a panel too tall to fit does not jump to the top
+// on every update. The panel reads it when its scrollbox mounts and writes it
+// back as the reader scrolls.
+export type ScrollMemory = {
+  // Top row the panel shows, in rows.
+  top: number;
+};
+
 // A panel a click can pin open, on top of whether it shows.
 export type PopupState = OverlayState & {
   // Ref for the element the panel points at.
@@ -103,6 +115,10 @@ export type PopupState = OverlayState & {
   readonly open: () => void;
   // Drops the pin of the identity it has now.
   readonly close: () => void;
+  // Scroll cell of the pin the panel is anchored to now.
+  // The pin owns the place, so switching back to a pinned session returns to
+  // where its panel was left, and dropping the pin forgets it.
+  readonly scroll: Accessor<ScrollMemory>;
 };
 
 // A popup whose panel a hover opens as well as a click pins.
@@ -119,6 +135,7 @@ export type TooltipState = PopupState & {
 // decides what shows, and a click changes nothing.
 // Pins live for the process and are never evicted, so a widget keying them per
 // session keeps one short entry per session it pinned.
+// The scroll place of each pin is kept alongside it, and dropped with the pin.
 export function createPopupState(options: {
   // Plugin context, which the pin rules read the route from.
   readonly tuiCtx: TuiContext;
@@ -137,6 +154,24 @@ export function createPopupState(options: {
   const [pinnedKeys, setPinnedKeys] = createSignal<ReadonlySet<string>>(
     new Set(),
   );
+
+  // Where each pinned identity left its panel's scroll.
+  // The pin owns the place, so leaving a session and coming back returns to it.
+  const scrollByPin = new Map<string, ScrollMemory>();
+
+  // Cell handed out while no pin names the panel.
+  // Such a panel is never drawn, so nothing reads or writes it.
+  const unpinnedScroll: ScrollMemory = { top: 0 };
+
+  // Scroll cell of the identity the panel is anchored to now, outside the panel
+  // so a rebuild does not lose it.
+  const scroll: Accessor<ScrollMemory> = () => {
+    const key = pinKeyNow();
+    if (key === undefined) {
+      return unpinnedScroll;
+    }
+    return scrollByPin.get(key) ?? unpinnedScroll;
+  };
 
   // Fields naming the panel where it is anchored now, or nothing while it cannot
   // be pinned.
@@ -176,6 +211,8 @@ export function createPopupState(options: {
     if (key === undefined || pinnedKeys().has(key)) {
       return;
     }
+    // A panel opened again starts at the top, and the new pin owns the place.
+    scrollByPin.set(key, { top: 0 });
     setPinnedKeys((keys) => new Set(keys).add(key));
     requestOverlayFrame(options.tuiCtx);
   }
@@ -188,6 +225,8 @@ export function createPopupState(options: {
     if (key === undefined || !pinnedKeys().has(key)) {
       return;
     }
+    // Drop the pin's scroll with the pin.
+    scrollByPin.delete(key);
     setPinnedKeys((keys) => {
       const next = new Set(keys);
       next.delete(key);
@@ -203,6 +242,7 @@ export function createPopupState(options: {
     pinned,
     open,
     close,
+    scroll,
   };
 }
 
@@ -305,6 +345,7 @@ export function createTooltipState(options: {
     pinned: popup.pinned,
     open: popup.open,
     close,
+    scroll: popup.scroll,
     mouseHandlers: {
       onMouseOver: handleHoverOver,
       onMouseOut: handleHoverOut,
