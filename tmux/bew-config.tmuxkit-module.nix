@@ -10,6 +10,14 @@ in {
 
   ID = "bew";
 
+  # NixOS builds tmux with systemd support by default.
+  # Every new pane then creates its own systemd cgroup scope before starting,
+  # which blocks the pane's process on a round-trip to the systemd manager (~250-300ms here).
+  # So pane content shows up noticeably late (e.g. the pane-index overlay tags).
+  # Dropping systemd skips that step, so panes start immediately.
+  # Trade-off: panes lose their own cgroup scope (no systemd-oomd per-pane isolation).
+  package = pkgs.tmux.override { withSystemd = false; };
+
   env.TMUX_PLUGIN_RESURRECT_PATH.set = let
     pluginDrv = pkgs.tmuxPlugins.resurrect.overrideAttrs (finalAttrs: {
       patches = [
