@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+
+# Run opencode in an isolated sandbox: throwaway HOME and XDG dirs, plus a dedicated
+# managed-service port so an already-running server is never touched.
+#
+# Config-agnostic: seeding the sandbox config and diffing files is the caller's job.
+# This only creates the sandbox layout, pins the service port, and manages the isolated server
+# lifetime.
+
+set -euo pipefail
+
+# 0xc0de (49374) is the fixed `latest`-channel port; offset by one to avoid it.
+DEFAULT_PORT=49375
+OPENCODE_BIN="${OPENCODE_BIN:-opencode2}"
+
+function usage() {
+  cat <<EOF
+Usage: $(basename "$0") --sandbox-dir DIR [--port N] [--reuse] [--] [opencode args...]
+
+Run opencode against an isolated sandbox directory.
+
+Options:
+  --sandbox-dir DIR  Sandbox root; required. HOME and the XDG dirs live under
+                     it. Existing contents are preserved.
+  --port N           Managed service port for the isolated server
+                     (default: $DEFAULT_PORT).
+  --reuse            Attach to an already-running isolated server on the port.
+                     If none is running, start one and leave it running.
+                     Never stops the server on exit.
+  -h, --help         Show this help.
+
+Environment:
+  OPENCODE_BIN       opencode binary to run (default: opencode2)
+
+Default mode starts a fresh isolated server and stops it on exit.
+EOF
+}
+
+# Print the pid listening on a TCP port, or nothing when the port is free.
+function port_listener_pid() {
+  local port="$1"
+  ss -ltnp 2>/dev/null | grep ":${port} " | grep -oPm1 'pid=\K[0-9]+' || true
+}
+
+# Kill the isolated server listening on our own port, if any.
+function stop_isolated_server() {
+  local port="$1"
+  local pid
+  pid=$(port_listener_pid "$port")
+  if [[ -n "$pid" ]]; then
+    echo
+    echo "stopping isolated server (pid $pid on port $port)"
+    kill "$pid" 2>/dev/null || true
+  fi
+}
+
+function main() {
+  local sandbox_dir=""
+  local port="$DEFAULT_PORT"
+  local reuse=0
+  local -a opencode_args=()
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --sandbox-dir)
+        [[ $# -ge 2 ]] || { echo "error: --sandbox-dir requires a value" >&2; return 1; }
+        sandbox_dir="$2"
+        shift 2
+        ;;
+      --port)
+        [[ $# -ge 2 ]] || { echo "error: --port requires a value" >&2; return 1; }
+        port="$2"
+        shift 2
+        ;;
+      --reuse)
+        reuse=1
+        shift
+        ;;
+      -h|--help)
+        usage
+        return 0
+        ;;
+      --)
+        shift
+        opencode_args+=("$@")
+        break
+        ;;
+      *)
+        opencode_args+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  if [[ -z "$sandbox_dir" ]]; then
+    echo "error: --sandbox-dir is required" >&2
+    usage >&2
+    return 1
+  fi
+  if ! [[ "$port" =~ ^[0-9]+$ ]] || ((port < 1 || port > 65535)); then
+    echo "error: --port must be between 1 and 65535" >&2
+    return 1
+  fi
+
+  local config_dir="$sandbox_dir/config/opencode"
+  mkdir -p "$sandbox_dir/home" "$config_dir" "$sandbox_dir/state" \
+    "$sandbox_dir/data" "$sandbox_dir/cache" "$sandbox_dir/tmp"
+
+  local busy=0
+  if [[ -n "$(port_listener_pid "$port")" ]]; then
+    busy=1
+  fi
+
+  if (( reuse )); then
+    if (( busy )); then
+      echo "reusing the isolated server already on port $port"
+    else
+      echo "no isolated server on port $port; starting one and leaving it running"
+      printf '{"port": %s}\n' "$port" > "$config_dir/service.json"
+    fi
+  else
+    if (( busy )); then
+      echo "error: port $port is in use; use --reuse or --port <free port>" >&2
+      return 1
+    fi
+    printf '{"port": %s}\n' "$port" > "$config_dir/service.json"
+  fi
+
+  echo "sandbox: $sandbox_dir"
+  echo "isolated service port: $port"
+  echo
+
+  # Fully isolate HOME and every XDG dir so the real config, state, data, and
+  # background server stay untouched.
+  export HOME="$sandbox_dir/home"
+  export XDG_CONFIG_HOME="$sandbox_dir/config"
+  export XDG_STATE_HOME="$sandbox_dir/state"
+  export XDG_DATA_HOME="$sandbox_dir/data"
+  export XDG_CACHE_HOME="$sandbox_dir/cache"
+  export TMPDIR="$sandbox_dir/tmp"
+
+  # A reused server must persist, so cleanup only runs in the default mode.
+  # Interpolate the port now; main's locals are gone by the time a trap fires.
+  if ((!reuse)); then
+    trap 'stop_isolated_server "$port"' EXIT INT TERM
+  fi
+
+  "$OPENCODE_BIN" "${opencode_args[@]}" || true
+}
+
+main "$@"
