@@ -26,6 +26,7 @@ permissions:
   # shell: prompt by default, allow routine read-only commands
   - {action: shell, resource: "*", effect: ask}
   - {action: shell, resource: "echo *", effect: allow}
+  - {action: shell, resource: "printf *", effect: allow}
   - {action: shell, resource: "cat *", effect: allow}
   - {action: shell, resource: "command *", effect: allow}
   - {action: shell, resource: "which *", effect: allow}

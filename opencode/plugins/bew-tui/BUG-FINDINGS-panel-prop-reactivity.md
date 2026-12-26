@@ -31,12 +31,16 @@ Switching the plugin's imports to `solid-js/dist/solid.js` was tried and reverte
 
 ## Independent bug found on the way
 
-`overlay/component.tsx` drew the placed element inside `<Show keyed when={placement()}>`.
-`placement()` is a fresh object after every measurement, and the anchor is measured on every frame, so the whole element subtree was destroyed and re-created on nearly every frame.
-A `createEffect` in that subtree therefore never lived long enough to observe a later change.
+`overlay/component.tsx` draws the placed element inside `<Show keyed when={placement()}>`.
+A later probe narrowed what actually re-creates the subtree, and it is not the placement.
 
-Fix applied before the reset: the placement Show is no longer keyed; the position lives on a reactive wrapper box, and only a size change (`${width}x${height}`) rebuilds the subtree.
-`untrack(bodyView)` was needed in the children factory, otherwise every body update from the git watcher rebuilt the panel too.
+- The host renders the `app` slot once, so slot re-rendering is not the cause.
+- The keyed `Show` re-runs a handful of times, while the panel is rebuilt far more often.
+- Each rebuild lands next to a body change, so the re-run originates in the element's reactive children, not the slot and not the keyed `Show`.
+- The exact tracked read behind that re-run is not pinned.
+
+An earlier attempt made the `Show` unkeyed, put the position on a reactive wrapper box, and added `untrack(bodyView)` in the children factory.
+It was reverted, and the keyed `Show` is what the code carries now.
 
 ## How to reproduce
 
